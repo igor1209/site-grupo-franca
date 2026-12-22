@@ -206,13 +206,12 @@ ul { padding: 0; list-style: none; }
 .answer { max-width: 34ch; min-height: 5.2em; transition: opacity .2s linear; }
 .answer.swap { opacity: 0; }
 
-/* footer: the letters rise and the compass comes to rest above the name */
+/* footer: the compass comes to rest above the logo */
 .foot { min-height: 100svh; display: grid; grid-template-rows: 1fr auto; padding: calc(var(--bar) + 4svh) var(--m) min(1.5rem, 2.5svh); position: relative; }
-/* the name stands low: the compass lies above it */
-.slot { align-self: end; margin-bottom: 5svh; justify-self: center; width: min(100%, 47svh * 1275 / 360); aspect-ratio: 1275 / 360; position: relative; }
-.slot img { position: absolute; left: 1.2%; top: 3.9%; width: 97.7%; max-width: none; }
-/* with the 3D running only the small word GRUPO comes from the picture */
-.gl .slot img { clip-path: inset(0 0 80% 0); opacity: var(--p, 0); }
+/* the logo stands low: the compass lies above it */
+.slot { align-self: end; margin-bottom: 5svh; justify-self: center; width: min(100%, 34svh * 1275 / 360); aspect-ratio: 1275 / 360; position: relative; }
+.slot img { display: block; width: 100%; height: auto; }
+.gl .slot img { opacity: calc(.12 + .88 * var(--p, 0)); }
 .foot-last { display: flex; justify-content: space-between; align-items: center; gap: 1rem; font-size: .9375rem; color: var(--muted); }
 .foot-last a { color: var(--ink); text-decoration: none; }
 .foot-last a:hover { text-decoration: underline; text-underline-offset: 4px; }

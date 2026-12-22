@@ -2,7 +2,6 @@ import * as THREE from 'three';
 
 // The piece is a compass in the mug's materials. It opens in three parts, one for each front:
 // black ceramic body (consultoria), white dial with its needle (marketing), cork base (comercial).
-// Around it move the letters of the FRANÇA logo.
 
 const TAU = Math.PI * 2;
 
@@ -13,8 +12,7 @@ const arc = (cx, cy, rx, ry, a0, a1, n = 36) => Array.from({ length: n + 1 }, (_
 const bend = (p, c, e, n = 10) => Array.from({ length: n + 1 }, (_, i) => {
   const t = i / n, u = 1 - t; return [u * u * p[0] + 2 * u * t * c[0] + t * t * e[0], u * u * p[1] + 2 * u * t * c[1] + t * t * e[1]];
 });
-export const LOGO = { w: 1275, h: 360 };
-export const LETTERS = {
+const LETTERS = {
   F: [[[25, 119], [195.5, 119], ...bend([183, 140], [175, 153], [158, 153]), [25, 153]],
       [[25, 298], ...bend([25, 216], [25, 182], [59, 182]), [160, 182], ...bend([148, 203], [140, 216.5], [124, 216.5]), [60, 216.5], [60, 298]]],
   R: [[[219, 119], ...arc(331, 177, 58.5, 58.5, -90, 90), [388, 298], [341, 298], [254, 206.5], ...arc(327, 178.5, 28, 28, 90, -90), [219, 150.5]]],
@@ -24,25 +22,6 @@ export const LETTERS = {
       [[919.2, 313], [960.6, 313], [940.6, 347], [899.6, 347]]],
   A2: [[[1138.5, 116], [1249, 298], [1209.5, 298], [1138.5, 181], [1067.5, 298], [1028, 298]]],
 };
-// the middle of the name, where it turns
-export const PIVOT = [637, 207];
-const U = .01; // one logo pixel in scene units
-
-function shapes(polys, [ox, oy]) {
-  return polys.map(p => new THREE.Shape(p.map(([x, y]) => new THREE.Vector2((x - ox) * U, (oy - y) * U))));
-}
-const T = .17, BEVEL = .022;
-function slab(polys, origin, depth = T, seg = 4) {
-  const g = new THREE.ExtrudeGeometry(shapes(polys, origin), { depth: depth - BEVEL * 2, bevelThickness: BEVEL, bevelSize: BEVEL, bevelOffset: -BEVEL, bevelSegments: seg, curveSegments: 1 });
-  return g.translate(0, 0, -depth / 2 + BEVEL);
-}
-const middle = polys => { const xs = polys.flat().map(p => p[0]); return [(Math.min(...xs) + Math.max(...xs)) / 2, PIVOT[1]]; };
-// the six letters as light meshes for the crowds: face and edge in two materials, x = place in the name
-export const crowdLetters = () => Object.values(LETTERS).map(polys => {
-  const mid = middle(polys);
-  return { polys, mid, x: (mid[0] - PIVOT[0]) * U,
-    geo: new THREE.ExtrudeGeometry(shapes(polys, mid), { depth: .3, bevelThickness: .025, bevelSize: .025, bevelOffset: -.025, bevelSegments: 1, curveSegments: 1 }).translate(0, 0, -.15) };
-});
 
 /* ---------- textures ---------- */
 function canvasTexture(size, draw, srgb) {
@@ -135,8 +114,8 @@ function dialMap() {
 }
 
 function compass({ black, cork, white }) {
-  const steel = new THREE.MeshStandardMaterial({ color: 0xd4d4d4, metalness: 1, roughness: .24, fog: false });
-  const copper = new THREE.MeshStandardMaterial({ color: 0xdc7f35, metalness: .45, roughness: .38, fog: false });
+  const steel = new THREE.MeshStandardMaterial({ color: 0xd4d4d4, metalness: 1, roughness: .24 });
+  const copper = new THREE.MeshStandardMaterial({ color: 0xdc7f35, metalness: .45, roughness: .38 });
   const group = new THREE.Group(); group.rotation.order = 'XZY';
   // modelled lying on a table; turned here so the dial looks at the reader and north is up
   const part = () => { const p = new THREE.Group(), lie = new THREE.Group(); lie.rotation.x = Math.PI / 2; p.add(lie); group.add(p); return [p, lie]; };
@@ -160,7 +139,7 @@ function compass({ black, cork, white }) {
   add(k, puck, cork);
 
   const [dial, l] = part();
-  const face = new THREE.MeshPhysicalMaterial({ map: dialMap(), roughness: .6, fog: false });
+  const face = new THREE.MeshPhysicalMaterial({ map: dialMap(), roughness: .6 });
   add(l, turned([[0, .06], [1.24, .06, .015], [1.24, .125, .012], [0, .125]]), white);
   const print = add(l, new THREE.CircleGeometry(1.225, 128), face); print.rotation.x = -Math.PI / 2; print.position.y = .1275; print.castShadow = false;
   const needle = new THREE.Group(); dial.add(needle); needle.position.z = .235;
@@ -177,7 +156,7 @@ function compass({ black, cork, white }) {
   // glass: black and additive, so only its reflections are seen
   const [glass, v] = part();
   const pane = add(v, lathe(Array.from({ length: 24 }, (_, i) => { const a = i / 23; return [a * 1.27, .345 + .07 * (1 - a * a)]; })),
-    new THREE.MeshPhysicalMaterial({ color: 0x000000, roughness: .04, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, depthWrite: false, envMapIntensity: .55, fog: false }));
+    new THREE.MeshPhysicalMaterial({ color: 0x000000, roughness: .04, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, depthWrite: false, envMapIntensity: .55 }));
   pane.castShadow = pane.receiveShadow = false; pane.renderOrder = 2;
 
   // gap opens the stack along its axis; lift takes out one part: 0 body, 1 dial, 2 base
@@ -188,17 +167,10 @@ function compass({ black, cork, white }) {
 }
 
 export function buildPiece(renderer) {
-  const black = new THREE.MeshPhysicalMaterial({ color: 0x1b1b1b, roughness: .5, clearcoat: .25, clearcoatRoughness: .4, fog: false });
-  const cork = new THREE.MeshStandardMaterial({ ...corkMaps(), roughness: 1, fog: false });
-  const white = new THREE.MeshPhysicalMaterial({ color: 0xf3f2ef, roughness: .46, clearcoat: .25, clearcoatRoughness: .35, fog: false });
-
-  // the name of the footer: each letter cut in the three materials, white to the reader
-  const letters = Object.values(LETTERS).map(polys => {
-    const mid = middle(polys), geo = slab(polys, mid), group = new THREE.Group();
-    [white, cork, black].forEach((m, i) => { const o = new THREE.Mesh(geo, m); o.castShadow = o.receiveShadow = true; o.position.z = (1 - i) * T; group.add(o); });
-    return { group, x: (mid[0] - PIVOT[0]) * U };
-  });
+  const black = new THREE.MeshPhysicalMaterial({ color: 0x1b1b1b, roughness: .5, clearcoat: .25, clearcoatRoughness: .4 });
+  const cork = new THREE.MeshStandardMaterial({ ...corkMaps(), roughness: 1 });
+  const white = new THREE.MeshPhysicalMaterial({ color: 0xf3f2ef, roughness: .46, clearcoat: .25, clearcoatRoughness: .35 });
 
   const pm = new THREE.PMREMGenerator(renderer), env = pm.fromScene(studio(), .02).texture; pm.dispose();
-  return { compass: compass({ black, cork, white }), letters, env, envIntensity: .72, materials: { black, cork, white } };
+  return { compass: compass({ black, cork, white }), env, envIntensity: .72 };
 }
