@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { TAU, lathe, materials, logoPrint } from './materiais.js';
+import { TAU, logoPrint } from './materiais.js?v=2';
 
 // The piece is a fountain pen. It really writes: every scene has a drawing on the page (SVG, under the 3D),
 // and the tip of the pen is always at the end of the line. It comes apart in three, one for each front:
@@ -48,7 +48,7 @@ export const S = {
   duvidas: { m: { s: .24, rz: -.6, rx: .4 }, a: [
     [0, { x: .25, y: .8, s: .52, rx: .3, rz: 1.2, ry: 1.5, w: 1, cap: 2, c: 3, wall: 1 }],
     [1, {}]] },
-  contato: { m: { x: .66, y: .43, s: .42 }, a: [
+  contato: { m: { x: .68, y: .395, s: .38 }, a: [
     [0, { x: .8, y: .52, s: .92, rx: .4, rz: -.62, ry: -.1, w: 1, cap: 1 }],
     [1, {}]] },
   fim: { m: { s: .4 }, a: [[0, { x: .5, y: .35, s: .56, rx: .4, rz: -.62, ry: -.15, w: 1, cap: 2 }]] },
@@ -56,70 +56,130 @@ export const S = {
 export const FACE = [{ ry: 0 }, { ry: .25 }, { ry: -.25 }];
 export const END = null;
 
+/* ---------- light: long soft boxes that run along the pen, as in a product photo ---------- */
+function studio(renderer) {
+  const s = new THREE.Scene(); s.background = new THREE.Color(.018, .018, .019);
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), d = g.createImageData(256, 256);
+  const edge = t => smooth(clamp(Math.min(t, 1 - t) / .42, 0, 1)); // a box is bright inside and fades at its border
+  for (let i = 0; i < 65536; i++) { const v = 255 * edge((i % 256 + .5) / 256) * edge(((i >> 8) + .5) / 256); d.data.set([v, v, v, 255], i * 4); }
+  g.putImageData(d, 0, 0); const t = new THREE.CanvasTexture(c);
+  // angle around the pen (0 = the reader), width and height, distance, strength
+  const box = (deg, w, h, y, v) => {
+    const a = deg * PI / 180, m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(v, v, v), side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+    m.position.set(Math.sin(a) * 8, y, Math.cos(a) * 8); m.lookAt(0, 0, 0); s.add(m);
+  };
+  box(-44, 7.5, 26, 0, 5); box(41, 1.1, 24, 0, 5.5); box(78, 4, 22, 0, .7); box(-116, 2.6, 24, 0, 3.2); box(120, 2, 24, 0, 2.6); box(0, 14, 10, -10, .7); box(0, 16, 12, 11, 1.8);
+  const cube = new THREE.WebGLCubeRenderTarget(512, { type: THREE.HalfFloatType }), cam = new THREE.CubeCamera(.1, 40, cube); cam.update(renderer, s);
+  const pm = new THREE.PMREMGenerator(renderer), env = pm.fromCubemap(cube.texture).texture; pm.dispose(); cube.dispose(); return env;
+}
+
 /* ---------- the pen, tip at the origin, body along +y ---------- */
-function nibMap() {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 1024; const g = c.getContext('2d');
-  g.fillStyle = '#e4e4e4'; g.fillRect(0, 0, 512, 1024);
-  g.strokeStyle = '#6d6d6d'; g.lineWidth = 7; g.beginPath(); g.moveTo(70, 0); g.lineTo(70, 470); g.quadraticCurveTo(95, 700, 215, 850); g.moveTo(442, 0); g.lineTo(442, 470); g.quadraticCurveTo(417, 700, 297, 850); g.stroke();
-  g.fillStyle = '#050505'; g.beginPath(); g.ellipse(256, 480, 44, 26, 0, 0, TAU); g.fill(); g.fillRect(250, 480, 12, 480);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; return t;
+const SEG = 160;
+const turn = pts => new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), SEG);
+// a flowing profile through a few points
+const flow = (pts, n = 72) => turn(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], p[1], 0)), false, 'centripetal').getPoints(n).map(p => [Math.max(p.x, 0), p.y]));
+// a machined profile: a corner [x, y, radius] is rounded, so its edge catches the light
+function cut(corners) {
+  const out = [];
+  corners.forEach(([x, y, r = 0], i) => {
+    const p = new THREE.Vector2(x, y), a = corners[i - 1], b = corners[i + 1]; if (!r || !a || !b) { out.push([x, y]); return; }
+    const da = new THREE.Vector2(a[0] - x, a[1] - y).normalize(), db = new THREE.Vector2(b[0] - x, b[1] - y).normalize(), q = p.clone().addScaledVector(da, r), e = p.clone().addScaledVector(db, r), c = new THREE.QuadraticBezierCurve(q, p, e);
+    out.push(q.clone().addScaledVector(da, .001).toArray()); for (let k = 0; k <= 8; k++) out.push(c.getPoint(k / 8).toArray()); out.push(e.clone().addScaledVector(db, .001).toArray());
+  });
+  return turn(out);
+}
+// a closed tube whose cross-section changes along the way: at(t) gives the ring
+function skin(at, n, m) {
+  const pos = [], uv = [], idx = [];
+  for (let i = 0; i <= n; i++) at(i / n, m).forEach(([x, y, z, u, v]) => { pos.push(x, y, z); uv.push(u || 0, v || 0); });
+  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = i * m + j, b = i * m + (j + 1) % m; idx.push(a, b, a + m, b, b + m, a + m); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 function nibGeometry() {
-  const g = new THREE.PlaneGeometry(1, 1, 28, 72), p = g.attributes.position, R = .215;
-  for (let i = 0; i < p.count; i++) {
-    const u = p.getX(i) * 2, v = p.getY(i) + .5;
-    const w = v < .56 ? .012 + .22 * Math.sin(v / .56 * PI / 2) ** 1.25 : lerp(.232, .2, smooth((v - .56) / .44));
-    const a = u * w / R, rise = Math.sin(Math.min(v / .75, 1) * PI / 2) * .2;
-    p.setXYZ(i, Math.sin(a) * R, v * 1.12, (Math.cos(a) - 1) * R + rise);
-  }
-  g.computeVertexNormals(); return g;
+  const R = .215, half = 40;
+  return skin((v, m) => {
+    const w = v < .56 ? .009 + .223 * Math.sin(v / .56 * PI / 2) ** 1.3 : lerp(.232, .2, smooth((v - .56) / .44)), th = lerp(.006, .02, smooth(clamp(v / .3, 0, 1)));
+    const rise = Math.sin(Math.min(v / .75, 1) * PI / 2) * .2, ring = [];
+    for (let j = 0; j < m; j++) { const top = j < half, u = top ? lerp(-1, 1, j / (half - 1)) : lerp(1, -1, (j - half) / (half - 1)), a = u * w / R, r = top ? R : R - th; ring.push([Math.sin(a) * r, v * 1.12, Math.cos(a) * r - R + rise, .5 + u * w / .464, v]); }
+    return ring;
+  }, 90, half * 2);
+}
+// engraving on the nib: border, slit, breather hole and the name of the house
+function nibMaps() {
+  const W = 1024, H = 2048, make = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; }, col = make(), rough = make(), g = col.getContext('2d'), r = rough.getContext('2d');
+  const tex = (c, srgb) => { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; return t; }, map = tex(col, true), roughnessMap = tex(rough);
+  const X = (w, v) => W * (.5 + w / .464), Y = v => H * (1 - v), wide = v => v < .56 ? .009 + .223 * Math.sin(v / .56 * PI / 2) ** 1.3 : lerp(.232, .2, smooth((v - .56) / .44));
+  const border = (c, k) => { c.beginPath(); for (let i = 0; i <= 60; i++) { const v = lerp(1, .2, i / 60); c.lineTo(X(-wide(v) * k, v), Y(v)); } for (let i = 0; i <= 60; i++) { const v = lerp(.2, 1, i / 60); c.lineTo(X(wide(v) * k, v), Y(v)); } };
+  g.fillStyle = '#e9e9e9'; g.fillRect(0, 0, W, H); r.fillStyle = 'rgb(0,92,0)'; r.fillRect(0, 0, W, H); border(r, .76); r.fillStyle = 'rgb(0,44,0)'; r.fill();
+  g.strokeStyle = '#4c4c4c'; g.lineWidth = 9; border(g, .76); g.stroke(); g.lineWidth = 4; border(g, .69); g.stroke();
+  g.fillStyle = '#020202'; g.beginPath(); g.arc(W / 2, Y(.56), 62, 0, TAU); g.fill(); g.fillRect(W / 2 - 7, Y(.56), 14, H);
+  g.strokeStyle = '#9a9a9a'; g.lineWidth = 8; g.beginPath(); g.arc(W / 2, Y(.56), 74, 0, TAU); g.stroke();
+  const img = new Image(); img.onload = () => { const m = make(), k = m.getContext('2d'), w = 500, h = w * 250 / 1275; k.drawImage(img, 0, 110, 1275, 250, (W - w) / 2, Y(.735) - h / 2, w, h); k.globalCompositeOperation = 'source-in'; k.fillStyle = '#2b2b2b'; k.fillRect(0, 0, W, H); g.drawImage(m, 0, 0); map.needsUpdate = true; }; img.src = 'assets/logo-franca-grande.png?v=2';
+  return { map, roughnessMap };
 }
 function pen(renderer) {
-  const M = materials(renderer), { black, white, steel } = M;
-  black.roughness = .34; black.clearcoat = .7; black.clearcoatRoughness = .16;
+  const metal = o => new THREE.MeshStandardMaterial({ color: 0xe6e6e6, metalness: 1, roughness: .19, ...o });
+  const lacquer = (color, o) => new THREE.MeshPhysicalMaterial({ color, roughness: .38, clearcoat: 1, clearcoatRoughness: .035, ...o });
+  const black = lacquer(0x060606), white = lacquer(0xc9c8c6, { roughness: .55 }), steel = metal(), satin = metal({ color: 0xbdbdbd, roughness: .3 }), dull = new THREE.MeshStandardMaterial({ color: 0x0b0b0b, roughness: .62 });
   const group = new THREE.Group(); group.rotation.order = 'XZY';
   const part = () => { const g = new THREE.Group(); group.add(g); return g; };
-  const add = (to, geo, mat) => { const o = new THREE.Mesh(geo, mat); o.castShadow = o.receiveShadow = true; to.add(o); return o; };
+  const add = (to, geo, mat) => { const o = new THREE.Mesh(geo, mat); o.castShadow = true; to.add(o); return o; };
 
   const front = part();
-  add(front, nibGeometry(), new THREE.MeshStandardMaterial({ map: nibMap(), metalness: 1, roughness: .26, side: THREE.DoubleSide }));
-  const ball = add(front, new THREE.SphereGeometry(.018, 16, 12), steel); ball.position.y = .012;
-  const feed = add(front, lathe([[0, .1], [.03, .12], [.12, .5], [.16, 1.0]]), black); feed.scale.z = .8; feed.position.z = -.02;
-  add(front, lathe([[.17, .9], [.222, .9], [.232, .92], [.232, .985], [.22, 1.0]]), steel);
-  add(front, lathe([[.22, 1.0], [.236, 1.03], [.243, 1.2], [.255, 1.5], [.282, 1.72], [.286, 1.78], [.2, 1.78]]), black);
+  add(front, nibGeometry(), metal({ ...nibMaps(), roughness: 1, color: 0xf0f0f0 }));
+  const ball = add(front, new THREE.SphereGeometry(.014, 24, 16), steel); ball.position.set(0, .008, -.004);
+  // the feed under the nib, with its fins
+  const feed = add(front, turn([[0, .16], [.035, .19], ...Array.from({ length: 78 }, (_, i) => { const y = .22 + i * .0095; return [lerp(.05, .158, smooth(clamp((y - .2) / .5, 0, 1))) - (i % 4 > 1 && y > .42 ? .02 : 0), y]; }), [.16, 1.0]]), dull); feed.scale.z = .74; feed.position.z = -.045;
+  add(front, cut([[.15, .9], [.226, .9, .008], [.236, .93, .01], [.236, .955, .006], [.228, .962, .003], [.228, .97, .003], [.238, .977, .006], [.24, 1.0, .008], [.2, 1.005]]), steel);
+  add(front, flow([[.232, 1.003], [.2375, 1.02], [.24, 1.12], [.246, 1.32], [.261, 1.55], [.279, 1.7], [.286, 1.755], [.284, 1.774], [.26, 1.78]]), black);
   // the thread the barrel screws on
-  add(front, lathe([[.235, 1.78], ...Array.from({ length: 13 }, (_, i) => [i % 2 ? .25 : .232, 1.8 + i * .018]), [.225, 2.03], [.12, 2.04]]), steel);
+  const plug = add(front, new THREE.CircleGeometry(.13, 48), dull); plug.rotation.x = -PI / 2; plug.position.y = 2.012;
+  add(front, turn([[.21, 1.775], [.232, 1.785], ...Array.from({ length: 121 }, (_, i) => [.241 + .009 * Math.cos(i / 120 * TAU * 7), 1.8 + i / 120 * .2]), [.236, 2.012], [.222, 2.025], [.13, 2.027], [.12, 2.0]]), satin);
 
   const well = part();
-  add(well, lathe([[.1, 1.95], [.205, 1.95], [.21, 1.97], [.21, 2.12], [.2, 2.14]]), steel);
-  const ink = new THREE.MeshPhysicalMaterial({ color: 0x111111, roughness: .25, clearcoat: 1, clearcoatRoughness: .05 });
-  add(well, lathe([[0, 2.13], [.165, 2.13], [.165, 3.0], [.15, 3.02], [0, 3.02]]), ink);
-  add(well, lathe([[.0, 3.03], [.168, 3.03], [.168, 3.1], [.05, 3.11], [.045, 3.4]]), black);
-  const glass = add(well, lathe([[.198, 2.13], [.198, 3.34]]), new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: .16, roughness: .04, clearcoat: 1, side: THREE.DoubleSide, depthWrite: false })); glass.castShadow = false; glass.renderOrder = 2;
-  add(well, lathe([[.2, 3.33], [.212, 3.34], [.212, 3.62], [.18, 3.65], [.09, 3.65], [.09, 3.86], [0, 3.87]]), steel);
+  add(well, cut([[.09, 1.95], [.2, 1.95, .01], [.21, 1.97, .008], [.21, 2.13, .012], [.196, 2.14]]), steel);
+  const ink = new THREE.MeshPhysicalMaterial({ color: 0x111111, roughness: .22, clearcoat: 1, clearcoatRoughness: .04 });
+  add(well, cut([[0, 2.132], [.172, 2.132, .02], [.172, 2.985, .012], [.15, 2.975, .03], [0, 2.968]]), ink);
+  add(well, cut([[0, 3.02], [.176, 3.02, .012], [.176, 3.05, .008], [.166, 3.06, .004], [.166, 3.075, .004], [.176, 3.085, .008], [.176, 3.115, .012], [.05, 3.12, .01], [.045, 3.42]]), dull);
+  // glass: black and additive, so only its reflections are seen
+  const glass = add(well, turn(Array.from({ length: 24 }, (_, i) => [.2, 2.13 + i / 23 * 1.23])), new THREE.MeshPhysicalMaterial({ color: 0, roughness: .02, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, depthWrite: false, envMapIntensity: 1.1 })); glass.castShadow = false; glass.renderOrder = 2;
+  add(well, cut([[.196, 3.34], [.21, 3.34, .008], [.214, 3.38, .01], [.214, 3.44, .01], [.2, 3.455]]), steel);
+  // the knob the fingers turn: ribbed
+  add(well, skin((t, m) => { const y = 3.455 + t * .2, k = t < .08 ? .93 : t > .92 ? .93 : 1; return Array.from({ length: m }, (_, j) => { const a = -j / m * TAU, r = (.2 + .006 * Math.cos(a * 40)) * k; return [Math.cos(a) * r, y, Math.sin(a) * r]; }); }, 26, 320), satin);
+  add(well, cut([[.19, 3.654], [.186, 3.665, .01], [.1, 3.668, .01], [.092, 3.69, .01], [.092, 3.85, .02], [0, 3.858]]), steel);
 
   const back = part();
-  add(back, lathe([[.24, 1.8], [.29, 1.785], [.318, 1.795], [.322, 1.82], [.322, 1.885], [.31, 1.905]]), steel);
-  add(back, lathe([[.31, 1.905], [.326, 1.96], [.343, 2.4], [.346, 3.0], [.334, 3.7], [.306, 4.2], [.27, 4.55], [.235, 4.7], [.16, 4.775], [.07, 4.8], [0, 4.803]]), black);
-  const w = 1.8, arc = w / .347 / 3.542, lb = new THREE.CylinderGeometry(.3465, .3475, w, 40, 1, true, -arc / 2, arc), q = lb.attributes.uv;
-  for (let i = 0; i < q.count; i++) { const u = q.getX(i); q.setX(i, q.getY(i)); q.setY(i, 1 - u); }
-  const print = add(back, lb, logoPrint()); print.position.y = 2.95; print.castShadow = false;
+  add(back, cut([[.262, 2.5], [.262, 1.788, .006], [.312, 1.785, .01], [.32, 1.8, .008], [.32, 1.835, .006], [.311, 1.842, .003], [.311, 1.85, .003], [.32, 1.857, .006], [.322, 1.9, .008], [.29, 1.907]]), steel);
+  add(back, flow([[.306, 1.905], [.3155, 1.915], [.323, 1.98], [.336, 2.25], [.3445, 2.65], [.347, 3.05], [.343, 3.5], [.329, 3.95], [.303, 4.32], [.268, 4.56], [.236, 4.675], [.222, 4.7]], 110), black);
+  add(back, cut([[.2, 4.69], [.226, 4.695, .006], [.226, 4.722, .008], [.19, 4.735, .008], [.186, 4.73]]), steel);
+  add(back, flow([[.19, 4.728], [.17, 4.752], [.12, 4.776], [.06, 4.787], [0, 4.79]], 30), black);
+  const w = 1.8, arc = w / .347 / 3.542, lb = new THREE.CylinderGeometry(1, 1, w, 48, 48, true, -arc / 2, arc), q = lb.attributes.uv, lp = lb.attributes.position;
+  const girth = new THREE.CatmullRomCurve3([[.336, 2.25], [.3445, 2.65], [.347, 3.05], [.343, 3.5], [.329, 3.95]].map(p => new THREE.Vector3(p[0], p[1], 0)), false, 'centripetal').getPoints(80);
+  for (let i = 0; i < q.count; i++) { // the print follows the swell of the barrel
+    const u = q.getX(i), y = clamp(lp.getY(i) + 2.98, 2.25, 3.94), k = girth.findIndex(p => p.y >= y) || 1, a = girth[k - 1], b = girth[k], r = lerp(a.x, b.x, (y - a.y) / (b.y - a.y)) + .0012;
+    lp.setXYZ(i, lp.getX(i) * r, lp.getY(i), lp.getZ(i) * r); q.setX(i, q.getY(i)); q.setY(i, 1 - u);
+  }
+  const ink2 = logoPrint(); Object.assign(ink2, { roughness: .3 }); const print = add(back, lb, ink2); print.position.y = 2.98; print.castShadow = false;
 
   // cap: its mouth at the origin, closed end along +y
   const cap = part();
-  add(cap, lathe([[.352, .0], [.388, .004], [.394, .02], [.394, .15], [.388, .166], [.372, .17]]), steel);
-  add(cap, lathe([[.372, .17], [.38, .6], [.374, 1.2], [.35, 1.62], [.31, 1.84], [.25, 1.95]]), white);
-  add(cap, lathe([[.25, 1.95], [.262, 1.96], [.262, 2.0], [.24, 2.02], [.17, 2.05], [0, 2.06]]), steel);
-  const cl = new THREE.Shape(); cl.moveTo(-.045, .06); cl.quadraticCurveTo(0, -.03, .045, .06); cl.lineTo(.062, 1.38); cl.lineTo(-.062, 1.38); cl.closePath();
-  add(cap, new THREE.ExtrudeGeometry(cl, { depth: .03, bevelSize: .014, bevelThickness: .014, bevelSegments: 3 }), steel).position.set(0, .44, .425);
-  const root = add(cap, new THREE.BoxGeometry(.12, .09, .16), steel); root.position.set(0, 1.79, .37);
+  add(cap, cut([[.352, 1.5], [.352, .006, .008], [.386, .002, .012], [.394, .03, .008], [.394, .115, .008], [.385, .123, .003], [.385, .133, .003], [.394, .141, .006], [.394, .165, .008], [.365, .172]]), steel);
+  add(cap, flow([[.374, .17], [.3805, .182], [.3835, .3], [.3835, .7], [.379, 1.1], [.366, 1.45], [.342, 1.7], [.32, 1.83], [.31, 1.862]], 90), white);
+  add(cap, cut([[.29, 1.85], [.314, 1.855, .006], [.316, 1.9, .012], [.296, 1.92, .008], [.28, 1.92]]), steel);
+  add(cap, flow([[.288, 1.917], [.265, 1.955], [.205, 2.0], [.11, 2.028], [0, 2.036]], 36), white);
+  // the clip: one bent piece, wide at the shoulder, thin at the waist, lifted at the end
+  const way = new THREE.CatmullRomCurve3([[0, 1.878, .22], [0, 1.888, .33], [0, 1.868, .405], [0, 1.79, .434], [0, 1.5, .44], [0, 1.0, .437], [0, .66, .424], [0, .53, .407], [0, .45, .413], [0, .405, .436]].map(p => new THREE.Vector3(...p)), false, 'centripetal');
+  add(cap, skin((t, m) => {
+    const p = way.getPointAt(t), d = way.getTangentAt(t), end = Math.min(smooth(clamp(t / .03, 0, 1)), Math.sqrt(clamp((1 - t) / .035, 0, 1))), W = (t < .3 ? .066 : lerp(.066, .04, smooth((t - .3) / .55))) + .016 * Math.exp(-(((t - .93) / .045) ** 2)), T = .02 + .006 * Math.exp(-(((t - .93) / .05) ** 2));
+    return Array.from({ length: m }, (_, j) => { const a = j / m * TAU, c = Math.cos(a), s = Math.sin(a), x = Math.sign(c) * Math.abs(c) ** .7 * W * end, h = Math.sign(s) * Math.abs(s) ** .8 * T * end; return [x, p.y + d.z * h, p.z - d.y * h]; });
+  }, 120, 36), steel);
 
   // where the cap is: x, y, z, turn
   const CAP = [[0, 1.79, 0, PI], [.95, .95, -.45, .32], [0, 3.93, 0, 0], [0, 15, 0, 0]];
   const VIA = [[.6, -3, .5, PI * .9], [1.6, 6.6, .3, -.3], null]; // it goes around the pen, not through it
   const v = new THREE.Vector4(), a = new THREE.Vector4(), b = new THREE.Vector4(), m = new THREE.Vector4();
   return {
-    group, ...M,
+    group, env: studio(renderer),
     pose(e, c, light) {
       const i = Math.min(Math.floor(c), 2), t = smooth(clamp(c - i, 0, 1));
       a.fromArray(CAP[i]); b.fromArray(CAP[i + 1]);
@@ -127,7 +187,7 @@ function pen(renderer) {
       else v.lerpVectors(a, b, t * t);
       back.position.y = e * 3.3; well.position.y = e * .95; well.visible = e > .01;
       cap.position.set(v.x, v.y + (c > 1 ? back.position.y : 0), v.z); cap.rotation.set(0, c < 1 ? (1 - t) * PI : 0, v.w);
-      ink.color.setScalar(lerp(.85, .006, light));
+      ink.color.setScalar(lerp(.5, .004, light));
     },
   };
 }
@@ -236,7 +296,7 @@ export function build({ renderer, viewH }) {
   const now = { x: 0, y: 0, up: 0 }, off = { x: 0, y: 0 }, last = { x: 0, y: 0 }, slow = { x: 0, y: 0 };
   let active = null, spot = null, roll = 0, rests = 0, aside = 0;
   const piece = {
-    group, centre, env: P3.env, envIntensity: .8, radius: 1.6, reach: 5.2, wallZ: -.6,
+    group, centre, env: P3.env, envIntensity: 1, radius: 1.6, reach: 3.7, wallZ: -.6,
     measure(phone) { for (const i of all) i.measure(phone); },
     update(P, c) {
       const { y, vh, tops, dt, phone } = c, id = ORDER.findLast(k => y >= tops[k].top - vh * .5) || 'hero', T = tops[id] || tops.hero, W = smooth(clamp(P.w / .94, 0, 1)) * (1 - smooth(rests));
@@ -282,6 +342,7 @@ export function build({ renderer, viewH }) {
       goal.set((P.x - .5) * c.viewW, (.5 - P.y) * viewH + Math.sin(c.time * 1.1) * .05, .35).lerp(tipW, W);
       const sc = group.scale.x; group.position.copy(goal).addScaledVector(axis, -P.c * sc * (1 - W));
       centre.copy(group.position).addScaledVector(axis, lerp(P.c, 2.6, W) * sc);
+      piece.roll = group.rotation.z; // the soft boxes turn with the pen, their reflections stay long
       piece.wallZ = lerp(-.75, -.01, W);
       P3.pose(clamp(P.e, 0, 1), clamp(P.cap, 0, 3), clamp(P.wall, 0, 1));
     },

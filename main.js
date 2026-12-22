@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import Lenis from 'lenis';
-import { build, S, rest, FACE, END } from './peca.js?v=6';
+import { build, S, rest, FACE, END } from './peca.js?v=11';
 
 const TAU = Math.PI * 2, PI = Math.PI;
 const { clamp, lerp } = THREE.MathUtils;
@@ -14,11 +14,11 @@ let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas: $('#stage'), antialias: true, alpha: true }); }
 catch (e) { document.documentElement.classList.remove('js'); throw e; }
 document.documentElement.classList.add('gl');
-let ratio = Math.min(devicePixelRatio, 2), slow = 0;
+let ratio = clamp(devicePixelRatio, 1.5, 2), slow = 0; // drawn larger than the screen, so edges stay clean on common monitors
 renderer.setPixelRatio(ratio);
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.type = THREE.VSMShadowMap;
 
 /* ---------- text ---------- */
 $$('[data-split]').forEach(h => {
@@ -47,8 +47,8 @@ const viewH = 2 * 12 * Math.tan(THREE.MathUtils.degToRad(15));
 const piece = build({ renderer, viewH }), body = piece.group;
 scene.environment = piece.env; scene.add(body);
 
-const key = new THREE.DirectionalLight(0xfff1e0, 2.4);
-key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 4; key.shadow.normalBias = .03; key.shadow.bias = -.0006;
+const key = new THREE.DirectionalLight(0xffffff, 1.3);
+key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 11; key.shadow.blurSamples = 20; key.shadow.normalBias = .03; key.shadow.bias = -.0006;
 const rim = new THREE.DirectionalLight(0xffffff, 1.4);
 scene.add(key, key.target, rim);
 
@@ -221,12 +221,14 @@ function frame(now) {
   key.target.position.set(mid.x, mid.y, 0); rim.position.set(5, 1, -4);
   const sc = key.shadow.camera, half = piece.reach * Math.max(P.s, .4);
   if (Math.abs(sc.right - half) > .05) { Object.assign(sc, { left: -half, right: half, top: half, bottom: -half, near: .5, far: 30 }); sc.updateProjectionMatrix(); }
-  key.intensity = 2.4 * lit; rim.intensity = (2.6 - 1.2 * clamp(cur.wall, 0, 1)) * (.35 + .65 * lit); scene.environmentIntensity = piece.envIntensity * (.12 + .88 * lit);
+  key.intensity = 1.3 * lit; rim.intensity = .7 * (.35 + .65 * lit); scene.environmentIntensity = piece.envIntensity * (.12 + .88 * lit);
   wall.material.opacity = .2 * clamp(cur.wall, 0, 1) * lit; wall.visible = cur.wall > .02; wall.position.z = piece.wallZ;
 
+  if (piece.roll != null) scene.environmentRotation.z = piece.roll;
+
   // a computer that cannot keep up gets fewer pixels instead of fewer frames
-  if (gapMs > 20 && gapMs < 80) slow++; else if (slow) slow--;
-  if (slow > 45 && ratio > .75) { renderer.setPixelRatio(ratio = Math.max(ratio * .8, .75)); slow = 0; }
+  if (boot < 1) slow = 0; else if (gapMs > 20 && gapMs < 80) slow++; else if (slow) slow--;
+  if (slow > 60 && ratio > 1) { renderer.setPixelRatio(ratio = Math.max(ratio * .85, 1)); slow = 0; } // never under one: the pen would look rough
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
