@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://igor1209.github.io/site-grupo-franca/"><img src=".github/readme/capa.jpg" alt="Topo do site do Grupo França: o título Crescimento exige direção sublinhado por uma caneta tinteiro 3D" width="100%"></a>
+<a href="https://igor1209.github.io/site-grupo-franca/"><img src=".github/readme/rolagem.gif" alt="Rolagem do site: a caneta 3D sublinha o título, se fecha e se separa em três partes" width="100%"></a>
 
 # Grupo França
 
@@ -13,10 +13,6 @@
 ### [Abrir o site →](https://igor1209.github.io/site-grupo-franca/)
 
 </div>
-
-<br>
-
-![Rolagem do site: a caneta escreve, se fecha e se separa em três partes](.github/readme/rolagem.gif)
 
 ## A ideia
 
