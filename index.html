@@ -1,1089 +1,159 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0c0c0d">
-
-  <meta
-    name="description"
-    content="Grupo França. Estratégia, marketing e execução comercial conectados para estruturar o crescimento de empresas."
-  >
-
-  <title>Grupo França — Crescimento com direção</title>
-
-  <link
-    rel="icon"
-    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23101010'/%3E%3Cpath d='M18 17h31l-5 8H18zm0 14h25l-5 8H27v14h-9z' fill='white'/%3E%3C/svg%3E"
-  >
-
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="contato.css">
-
-  <script src="script.js" defer></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grupo França: crescimento exige direção</title>
+<meta name="claude:search" content="Site do Grupo França em 3D: a última letra A da logo vira uma seta de três camadas (cerâmica preta, cortiça e branco) que gira com a rolagem e aponta o caminho pelas seções de consultoria, marketing e comercial.">
+<meta name="description" content="Grupo França: consultoria estratégica, marketing e execução comercial em uma única operação. Fale no WhatsApp (81) 99278-1701.">
+<meta name="theme-color" content="#0b0b0b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%230b0b0b' d='M0 0h64v64H0z'/%3E%3Cpath fill='%23f5f5f5' d='M32 12 55 50h-8.200L32 25.600 17.200 50H9z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=5">
+<script>document.documentElement.classList.add('js')</script>
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+               "lenis": "https://unpkg.com/lenis@1.3.4/dist/lenis.mjs" } }
+</script>
 </head>
-
 <body>
-  <a href="#principal" class="skip">
-    Pular para o conteúdo
-  </a>
 
-  <!-- Ícone compartilhado do WhatsApp -->
-  <svg
-    class="contact-symbols"
-    xmlns="http://www.w3.org/2000/svg"
-    aria-hidden="true"
-    focusable="false"
-  >
-    <defs>
-      <symbol id="icon-whatsapp" viewBox="0 0 24 24">
-        <path
-          fill="currentColor"
-          d="M20.52 3.48A11.91 11.91 0 0 0 12.04 0C5.43 0 .05 5.38.05 11.99c0 2.11.55 4.17 1.6 5.98L0 24l6.18-1.62a11.98 11.98 0 0 0 5.86 1.5h.01c6.6 0 11.98-5.38 11.99-11.99a11.91 11.91 0 0 0-3.52-8.41ZM12.04 21.86h-.01a9.94 9.94 0 0 1-5.06-1.39l-.36-.21-3.67.96.98-3.58-.23-.37a9.93 9.93 0 0 1-1.53-5.28c0-5.5 4.48-9.98 9.99-9.98a9.9 9.9 0 0 1 7.06 2.92 9.92 9.92 0 0 1 2.92 7.06c0 5.5-4.48 9.97-9.99 9.97Zm5.48-7.46c-.3-.15-1.77-.87-2.04-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.67-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.49s1.07 2.89 1.22 3.09c.15.2 2.1 3.21 5.09 4.5.71.3 1.27.49 1.7.62.71.22 1.36.19 1.87.12.57-.08 1.77-.73 2.02-1.44.25-.71.25-1.32.17-1.44-.07-.12-.27-.2-.57-.35Z"
-        />
-      </symbol>
-    </defs>
-  </svg>
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+<canvas id="stage" aria-hidden="true"></canvas>
 
-  <!-- Cabeçalho -->
-  <header class="header">
-    <div class="wrap header-inner">
-      <a
-        href="#inicio"
-        class="brand"
-        aria-label="Grupo França — início"
-      >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          viewBox="250 265 1275 360"
-          aria-hidden="true"
-        >
-          <image width="1774" height="887" href="logo.png" />
-        </svg>
-      </a>
+<header class="bar">
+  <a class="mark" href="#topo" aria-label="Grupo França, início"><img src="assets/logo-franca.png" alt="Grupo França" width="974" height="274"></a>
+  <nav aria-label="Seções">
+    <a href="#solucoes">Soluções</a>
+    <a href="#metodo">Método</a>
+    <a href="#sobre">Sobre</a>
+    <a href="#duvidas">Dúvidas</a>
+    <a class="cut-btn small" href="#contato">Contato</a>
+  </nav>
+</header>
 
-      <nav
-        class="nav"
-        id="navigation"
-        aria-label="Navegação principal"
-      >
-        <a href="#solucoes">Soluções</a>
-        <a href="#metodo">Nosso método</a>
-        <a href="#sobre">O Grupo França</a>
-        <a href="#proximo-passo">Contato</a>
-      </nav>
+<main id="conteudo">
 
-      <a
-        class="header-cta"
-        href="https://wa.me/5581992781701"
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="Fale com o Grupo França pelo WhatsApp, abre em nova aba"
-      >
-        Fale no WhatsApp
-      </a>
-
-      <button
-        class="menu-toggle"
-        type="button"
-        aria-label="Abrir menu"
-        aria-controls="navigation"
-        aria-expanded="false"
-      >
-        <span></span>
-        <span></span>
-      </button>
+<section id="topo" class="hero" data-scene="hero">
+  <div class="hero-pin">
+    <svg class="hero-shape" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon points="42,0 100,0 58,100 0,100" /></svg>
+    <div class="layer hero-copy">
+      <h1 class="display" data-split>Crescimento<br>exige direção.</h1>
+      <p class="lead rv">Consultoria, marketing e execução comercial em uma única operação, apontando para o mesmo lado.</p>
+      <a class="cut-btn rv" href="https://wa.me/5581992781701" target="_blank" rel="noopener">Conversar no WhatsApp</a>
     </div>
-  </header>
+  </div>
+</section>
 
-  <main id="principal">
-    <!-- Abertura -->
-    <section
-      class="hero"
-      id="inicio"
-      aria-labelledby="hero-title"
-    >
-      <div class="wrap">
-        <div class="hero-main">
-          <div class="hero-copy">
-            <div class="eyebrow hero-kicker">
-              Estratégia encontra execução
-            </div>
+<section class="chapter light" data-scene="atencao">
+  <div class="layer chapter-grid stack">
+    <h2 class="display" data-split>Não basta<br>atrair atenção.</h2>
+    <p class="statement">É preciso estar preparado para transformar atenção em negócio. Uma marca bem posicionada abre portas. Um comercial estruturado faz a conversa avançar. Nosso trabalho é ligar as duas pontas.</p>
+  </div>
+</section>
 
-            <h1 id="hero-title">
-              Crescimento<br>
-              exige <em>direção.</em>
-            </h1>
-
-            <p>
-              Conectamos estratégia, marketing e execução comercial
-              para transformar oportunidades em um caminho de
-              crescimento para o seu negócio.
-            </p>
-
-            <div class="hero-actions">
-              <a class="button" href="#solucoes">
-                Conheça as soluções
-              </a>
-
-              <a
-                class="text-link"
-                href="https://wa.me/5581992781701"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Vamos conversar pelo WhatsApp, abre em nova aba"
-              >
-                Vamos conversar
-              </a>
-            </div>
-          </div>
-
-          <div class="hero-art" aria-hidden="true">
-            <div class="art-grid"></div>
-
-            <svg
-              class="sculpture"
-              viewBox="0 0 560 490"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <defs>
-                <linearGradient
-                  id="front"
-                  x1="0"
-                  x2="1"
-                  y2=".75"
-                >
-                  <stop stop-color="#c9cbbf" />
-                  <stop offset="1" stop-color="#53574b" />
-                </linearGradient>
-
-                <linearGradient id="side" x1="0" x2="1">
-                  <stop stop-color="#393e31" />
-                  <stop offset="1" stop-color="#181c15" />
-                </linearGradient>
-
-                <linearGradient
-                  id="top"
-                  x1="0"
-                  x2="1"
-                  y2="1"
-                >
-                  <stop stop-color="#f1f2e8" />
-                  <stop offset="1" stop-color="#929985" />
-                </linearGradient>
-
-                <radialGradient id="shadow">
-                  <stop stop-color="#000" stop-opacity=".7" />
-                  <stop
-                    offset="1"
-                    stop-color="#000"
-                    stop-opacity="0"
-                  />
-                </radialGradient>
-              </defs>
-
-              <ellipse
-                cx="303"
-                cy="421"
-                rx="240"
-                ry="48"
-                fill="url(#shadow)"
-              />
-
-              <g stroke="#a5ae9422" stroke-width=".8">
-                <path
-                  d="M48 344l76-42 62 31-76 44z"
-                  fill="url(#top)"
-                />
-                <path
-                  d="M48 344l62 33v64l-62-34z"
-                  fill="url(#front)"
-                />
-                <path
-                  d="M110 377l76-44v64l-76 44z"
-                  fill="url(#side)"
-                />
-
-                <path
-                  d="M129 275l76-43 62 32-76 44z"
-                  fill="url(#top)"
-                />
-                <path
-                  d="M129 275l62 33v113l-62-34z"
-                  fill="url(#front)"
-                />
-                <path
-                  d="M191 308l76-44v113l-76 44z"
-                  fill="url(#side)"
-                />
-
-                <path
-                  d="M210 206l76-43 62 32-76 44z"
-                  fill="url(#top)"
-                />
-                <path
-                  d="M210 206l62 33v162l-62-34z"
-                  fill="url(#front)"
-                />
-                <path
-                  d="M272 239l76-44v162l-76 44z"
-                  fill="url(#side)"
-                />
-
-                <path
-                  d="M291 137l76-43 62 32-76 44z"
-                  fill="url(#top)"
-                />
-                <path
-                  d="M291 137l62 33v211l-62-34z"
-                  fill="url(#front)"
-                />
-                <path
-                  d="M353 170l76-44v211l-76 44z"
-                  fill="url(#side)"
-                />
-
-                <path
-                  d="M372 68l76-43 62 32-76 44z"
-                  fill="url(#top)"
-                />
-                <path
-                  d="M372 68l62 33v260l-62-34z"
-                  fill="url(#front)"
-                />
-                <path
-                  d="M434 101l76-44v260l-76 44z"
-                  fill="url(#side)"
-                />
-              </g>
-
-              <g
-                fill="#959c86"
-                font-family="monospace"
-                font-size="9"
-              >
-                <text x="37" y="460">BASE</text>
-                <text x="441" y="414">EVOLUÇÃO</text>
-              </g>
-            </svg>
-
-            <div class="art-caption">
-              Visão para planejar. Estrutura para avançar.
-            </div>
-          </div>
-        </div>
-
-        <div class="hero-bottom">
-          <div class="disciplines">
-            <span>Consultoria</span>
-            <span>Marketing</span>
-            <span>Execução comercial</span>
-          </div>
-
-          <a class="scroll-hint" href="#visao">
-            Explore o Grupo França
-            <span aria-hidden="true">↓</span>
-          </a>
-        </div>
+<section id="solucoes" class="fronts light" data-scene="frentes">
+  <div class="pin">
+    <div class="wipe" aria-hidden="true"></div>
+    <div class="layer pages">
+      <div class="page on">
+        <h2 class="display" data-split>Três frentes,<br>uma direção.</h2>
+        <p class="lead">Cada camada desta peça é uma frente. Separadas, cada uma resolve uma parte. Juntas, apontam para o mesmo lado.</p>
       </div>
-    </section>
-
-    <!-- Visão -->
-    <section class="manifesto section" id="visao">
-      <div class="wrap manifesto-layout">
-        <div class="eyebrow">
-          Uma visão integrada<br>
-          do seu negócio
-        </div>
-
-        <div>
-          <h2>
-            Não basta atrair a atenção.<br>
-            É preciso estar preparado<br>
-            <span>para transformá-la em negócio.</span>
-          </h2>
-
-          <p class="manifesto-note">
-            Uma marca bem posicionada abre portas. Um comercial
-            estruturado faz a conversa avançar. Nossa proposta é
-            conectar essas frentes, com estratégia clara e execução
-            próxima da operação.
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <!-- Soluções -->
-    <section class="section" id="solucoes">
-      <div class="wrap">
-        <div class="section-heading">
-          <div>
-            <div class="eyebrow muted">
-              01 / O que fazemos
-            </div>
-
-            <h2 class="section-title">
-              Três frentes.<br>
-              <span>Uma mesma direção.</span>
-            </h2>
-          </div>
-
-          <p class="intro">
-            Da decisão à prática, cada frente tem um papel no
-            desenvolvimento do seu negócio.
-          </p>
-        </div>
-
-        <div class="solutions-list">
-          <article class="service">
-            <div class="service-num">01</div>
-
-            <div class="service-heading">
-              <svg
-                class="service-icon"
-                viewBox="0 0 40 40"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1"
-                aria-hidden="true"
-              >
-                <circle cx="20" cy="20" r="16" />
-                <path
-                  d="M25 14l-3 9-9 3 3-9zM20 1v6m0 26v6M1 20h6m26 0h6"
-                />
-              </svg>
-
-              <div>
-                <h3>Consultoria estratégica</h3>
-
-                <div class="service-sub">
-                  Clareza antes de acelerar.
-                </div>
-              </div>
-            </div>
-
-            <div class="service-detail">
-              <p class="service-copy">
-                Entender o cenário, identificar gargalos e definir
-                prioridades. A estratégia orienta onde concentrar
-                esforços e quais processos precisam evoluir.
-              </p>
-
-              <div class="tags">
-                <span class="tag">Diagnóstico do negócio</span>
-                <span class="tag">Posicionamento</span>
-                <span class="tag">Plano de ação</span>
-              </div>
-            </div>
-          </article>
-
-          <article class="service">
-            <div class="service-num">02</div>
-
-            <div class="service-heading">
-              <svg
-                class="service-icon"
-                viewBox="0 0 40 40"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1"
-                aria-hidden="true"
-              >
-                <circle cx="20" cy="20" r="5" />
-                <circle cx="20" cy="20" r="12" />
-
-                <path
-                  d="M20 1v6m0 26v6M1 20h6m26 0h6M6 6l5 5m18 18l5 5M6 34l5-5M29 11l5-5"
-                />
-              </svg>
-
-              <div>
-                <h3>Marketing e aquisição</h3>
-
-                <div class="service-sub">
-                  Atração com intenção.
-                </div>
-              </div>
-            </div>
-
-            <div class="service-detail">
-              <p class="service-copy">
-                Conectar a marca ao público certo. Conteúdo,
-                campanhas e canais de aquisição alinhados à oferta
-                e à capacidade de atendimento da empresa.
-              </p>
-
-              <div class="tags">
-                <span class="tag">Comunicação de marca</span>
-                <span class="tag">Campanhas</span>
-                <span class="tag">Geração de oportunidades</span>
-              </div>
-            </div>
-          </article>
-
-          <article class="service">
-            <div class="service-num">03</div>
-
-            <div class="service-heading">
-              <svg
-                class="service-icon"
-                viewBox="0 0 40 40"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1"
-                aria-hidden="true"
-              >
-                <path
-                  d="M4 34h32M7 28v-9h6v9m5 0V13h6v15m5 0V5h6v23"
-                />
-              </svg>
-
-              <div>
-                <h3>Execução comercial</h3>
-
-                <div class="service-sub">
-                  Oportunidade em movimento.
-                </div>
-              </div>
-            </div>
-
-            <div class="service-detail">
-              <p class="service-copy">
-                Estruturar a rotina que faz a venda acontecer.
-                Prospecção, qualificação, acompanhamento de
-                oportunidades e organização do funil comercial.
-              </p>
-
-              <div class="tags">
-                <span class="tag">Processos de vendas</span>
-                <span class="tag">CRM e acompanhamento</span>
-                <span class="tag">Rotina comercial</span>
-              </div>
-            </div>
-          </article>
-        </div>
-
-        <div class="integrated">
-          Frentes conectadas. Escopo definido a partir da necessidade
-          de cada negócio.
-        </div>
-      </div>
-    </section>
-
-    <!-- Método -->
-    <section class="method section" id="metodo">
-      <div class="wrap">
-        <div class="method-heading">
-          <div>
-            <div class="eyebrow muted">
-              02 / Como pensamos o trabalho
-            </div>
-
-            <h2 class="section-title">
-              Do cenário atual<br>
-              <span>ao próximo passo.</span>
-            </h2>
-          </div>
-
-          <p class="intro">
-            Um processo para dar contexto às decisões, organizar a
-            execução e aprender com o que acontece na operação.
-          </p>
-        </div>
-
-        <div class="method-layout">
-          <div
-            class="method-tabs"
-            role="tablist"
-            aria-label="Etapas do método"
-            aria-orientation="vertical"
-          >
-            <button
-              type="button"
-              class="method-tab"
-              role="tab"
-              id="tab-1"
-              aria-controls="panel-1"
-              aria-selected="true"
-              tabindex="0"
-            >
-              <span>01</span>
-              Entender
-            </button>
-
-            <button
-              type="button"
-              class="method-tab"
-              role="tab"
-              id="tab-2"
-              aria-controls="panel-2"
-              aria-selected="false"
-              tabindex="-1"
-            >
-              <span>02</span>
-              Estruturar
-            </button>
-
-            <button
-              type="button"
-              class="method-tab"
-              role="tab"
-              id="tab-3"
-              aria-controls="panel-3"
-              aria-selected="false"
-              tabindex="-1"
-            >
-              <span>03</span>
-              Executar
-            </button>
-
-            <button
-              type="button"
-              class="method-tab"
-              role="tab"
-              id="tab-4"
-              aria-controls="panel-4"
-              aria-selected="false"
-              tabindex="-1"
-            >
-              <span>04</span>
-              Evoluir
-            </button>
-          </div>
-
-          <div
-            class="method-panel"
-            role="tabpanel"
-            id="panel-1"
-            aria-labelledby="tab-1"
-            tabindex="0"
-          >
-            <div class="eyebrow">
-              Etapa 01 / Diagnóstico
-            </div>
-
-            <h3>Primeiro, as perguntas certas.</h3>
-
-            <p>
-              Olhar para a oferta, o público, os canais e a rotina
-              comercial. Entender o que já funciona e o que limita
-              o avanço antes de propor novas ações.
-            </p>
-
-            <div class="deliverable">
-              <span>Foco da etapa</span>
-              Um diagnóstico com prioridades claras.
-            </div>
-          </div>
-
-          <div
-            class="method-panel"
-            role="tabpanel"
-            id="panel-2"
-            aria-labelledby="tab-2"
-            tabindex="0"
-            hidden
-          >
-            <div class="eyebrow">
-              Etapa 02 / Planejamento
-            </div>
-
-            <h3>Uma base para sair do plano.</h3>
-
-            <p>
-              Transformar as prioridades em um caminho de trabalho.
-              Definir ações, responsabilidades, canais e indicadores
-              de acordo com a realidade do negócio.
-            </p>
-
-            <div class="deliverable">
-              <span>Foco da etapa</span>
-              Um plano de ação conectado à operação.
-            </div>
-          </div>
-
-          <div
-            class="method-panel"
-            role="tabpanel"
-            id="panel-3"
-            aria-labelledby="tab-3"
-            tabindex="0"
-            hidden
-          >
-            <div class="eyebrow">
-              Etapa 03 / Operação
-            </div>
-
-            <h3>A estratégia ganha rotina.</h3>
-
-            <p>
-              Colocar as ações em prática dentro do escopo combinado.
-              Conectar marketing e comercial, acompanhar
-              oportunidades e manter clareza sobre as
-              responsabilidades.
-            </p>
-
-            <div class="deliverable">
-              <span>Foco da etapa</span>
-              Execução organizada e acompanhamento próximo.
-            </div>
-          </div>
-
-          <div
-            class="method-panel"
-            role="tabpanel"
-            id="panel-4"
-            aria-labelledby="tab-4"
-            tabindex="0"
-            hidden
-          >
-            <div class="eyebrow">
-              Etapa 04 / Aprendizado
-            </div>
-
-            <h3>Medir. Aprender. Ajustar.</h3>
-
-            <p>
-              Avaliar os indicadores definidos, revisar gargalos e
-              ajustar a execução. Usar os aprendizados da operação
-              para orientar o próximo ciclo de decisões.
-            </p>
-
-            <div class="deliverable">
-              <span>Foco da etapa</span>
-              Ajustes com base em evidências do negócio.
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Público -->
-    <section class="section">
-      <div class="wrap for-you">
-        <div>
-          <div class="eyebrow muted">
-            03 / Para quem faz sentido
-          </div>
-
-          <h2 class="section-title">
-            Sua empresa quer<br>
-            dar o próximo passo.<br>
-            <span>Mas por onde?</span>
-          </h2>
-
-          <p class="intro">
-            Nossa proposta se conecta a negócios dispostos a
-            organizar processos e aproximar marketing, vendas e
-            gestão.
-          </p>
-        </div>
-
-        <div class="fit-list">
-          <div class="fit-row">
-            <span class="plus" aria-hidden="true">+</span>
-
-            <div>
-              <h3>Atrair oportunidades mais alinhadas</h3>
-
-              <p>
-                Quando é preciso comunicar melhor o valor da
-                empresa e chegar a quem faz sentido para o negócio.
-              </p>
-            </div>
-          </div>
-
-          <div class="fit-row">
-            <span class="plus" aria-hidden="true">+</span>
-
-            <div>
-              <h3>Dar estrutura ao processo de vendas</h3>
-
-              <p>
-                Quando contatos chegam, mas falta uma rotina de
-                qualificação, acompanhamento e negociação.
-              </p>
-            </div>
-          </div>
-
-          <div class="fit-row">
-            <span class="plus" aria-hidden="true">+</span>
-
-            <div>
-              <h3>Conectar iniciativas que estão dispersas</h3>
-
-              <p>
-                Quando marketing e comercial precisam trabalhar
-                com prioridades e objetivos compartilhados.
-              </p>
-            </div>
-          </div>
-
-          <div class="fit-row">
-            <span class="plus" aria-hidden="true">+</span>
-
-            <div>
-              <h3>Crescer com mais clareza</h3>
-
-              <p>
-                Quando a empresa precisa entender seus gargalos
-                antes de decidir onde investir energia.
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Sobre -->
-    <section class="about" id="sobre">
-      <div class="wrap about-layout">
-        <div class="about-graphic">
-          <div
-            class="brand"
-            role="img"
-            aria-label="Grupo França"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="250 265 1275 360"
-              aria-hidden="true"
-            >
-              <image width="1774" height="887" href="logo.png" />
-            </svg>
-          </div>
-
-          <div class="caption">
-            ESTRATÉGIA · MARKETING · CRESCIMENTO COMERCIAL
-          </div>
-        </div>
-
-        <div class="about-copy">
-          <div class="eyebrow">
-            04 / O Grupo França
-          </div>
-
-          <h2 class="section-title">
-            Uma empresa.<br>
-            Uma visão completa<br>
-            do crescimento.
-          </h2>
-
-          <p class="intro">
-            O Grupo França nasce da ideia de unir consultoria,
-            marketing e execução comercial em uma única operação.
-            A proposta é aproximar o planejamento daquilo que
-            acontece no dia a dia das empresas.
-          </p>
-
-          <p class="intro">
-            Estamos construindo uma atuação baseada em clareza,
-            responsabilidade e trabalho conjunto. Cada frente
-            existe para contribuir com um objetivo comum:
-            desenvolver o negócio de forma estruturada.
-          </p>
-
-          <div class="about-foot">
-            Direção clara. Trabalho conectado.
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Perguntas frequentes -->
-    <section class="section" id="duvidas">
-      <div class="wrap faq-layout">
-        <div>
-          <div class="eyebrow muted">
-            05 / Perguntas frequentes
-          </div>
-
-          <h2 class="section-title">
-            Clareza desde<br>
-            <span>o começo.</span>
-          </h2>
-        </div>
-
-        <div class="faq-list">
-          <details>
-            <summary>
-              O Grupo França é uma agência de marketing?
-            </summary>
-
-            <p>
-              A proposta é mais ampla: reunir consultoria
-              estratégica, marketing e execução comercial.
-              O marketing é uma das frentes de uma operação pensada
-              para conectar atração, vendas e processos.
-            </p>
-          </details>
-
-          <details>
-            <summary>
-              Preciso contratar as três frentes?
-            </summary>
-
-            <p>
-              A proposta de trabalho parte da necessidade do negócio.
-              As frentes são integradas, mas o escopo deverá ser
-              definido após entender o cenário, as prioridades e a
-              estrutura da empresa.
-            </p>
-          </details>
-
-          <details>
-            <summary>
-              Vocês substituem o time da minha empresa?
-            </summary>
-
-            <p>
-              A atuação será definida conforme o escopo de cada
-              projeto e poderá complementar a estrutura existente.
-              A divisão de responsabilidades precisa ser alinhada
-              antes do início de qualquer trabalho.
-            </p>
-          </details>
-
-          <details>
-            <summary>
-              O Grupo França já está atendendo?
-            </summary>
-
-            <p>
-              Estamos na fase de estruturação. Para conhecer a
-              proposta e conversar sobre o seu negócio, entre
-              em contato pelo
-              <a
-                class="contact-inline-link"
-                href="https://wa.me/5581992781701"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                WhatsApp: (81) 99278-1701
-              </a>.
-            </p>
-          </details>
-        </div>
-      </div>
-    </section>
-
-    <!-- Contato -->
-    <section
-      class="next"
-      id="proximo-passo"
-      aria-labelledby="contact-title"
-    >
-      <div class="wrap next-grid">
-        <div>
-          <div class="eyebrow muted">
-            06 / Vamos conversar
-          </div>
-
-          <h2 class="section-title" id="contact-title">
-            O próximo passo<br>
-            começa com<br>
-            <span>uma conversa.</span>
-          </h2>
-
-          <p class="intro">
-            Conte um pouco sobre sua empresa e o momento do seu
-            negócio. Vamos conversar sobre seus desafios e
-            apresentar a proposta do Grupo França.
-          </p>
-
-          <div class="contact-actions">
-            <a
-              class="button contact-button"
-              href="https://wa.me/5581992781701"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Conversar com o Grupo França pelo WhatsApp, abre em nova aba"
-            >
-              <span class="contact-button-label">
-                <svg
-                  class="contact-icon"
-                  aria-hidden="true"
-                >
-                  <use href="#icon-whatsapp"></use>
-                </svg>
-
-                Conversar no WhatsApp
-              </span>
-            </a>
-          </div>
-
-          <div class="contact-details">
-            <span class="contact-details-label">
-              WhatsApp do Grupo França
-            </span>
-
-            <a
-              class="contact-number"
-              href="https://wa.me/5581992781701"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              (81) 99278-1701
-            </a>
-          </div>
-        </div>
-
-        <div class="objective-box">
-          <span class="objective-label">
-            Hoje, eu preciso de mais...
-          </span>
-
-          <div
-            class="objective-options"
-            role="group"
-            aria-label="Principal desafio do negócio"
-          >
-            <button
-              type="button"
-              class="objective"
-              aria-pressed="true"
-              data-objective="direcao"
-            >
-              Direção estratégica
-            </button>
-
-            <button
-              type="button"
-              class="objective"
-              aria-pressed="false"
-              data-objective="oportunidades"
-            >
-              Oportunidades
-            </button>
-
-            <button
-              type="button"
-              class="objective"
-              aria-pressed="false"
-              data-objective="vendas"
-            >
-              Organização comercial
-            </button>
-          </div>
-
-          <div
-            class="recommendation"
-            aria-live="polite"
-            aria-atomic="true"
-          >
-            <div class="eyebrow">
-              Um possível ponto de partida
-            </div>
-
-            <h3 id="recommendation-title">
-              Entender antes de acelerar.
-            </h3>
-
-            <p id="recommendation-copy">
-              Comece pelo diagnóstico: oferta, público, processos
-              e prioridades. A consultoria estratégica ajuda a
-              organizar esse olhar.
-            </p>
-          </div>
-
-          <a
-            class="text-link"
-            href="https://wa.me/5581992781701"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Conversar sobre o negócio pelo WhatsApp, abre em nova aba"
-          >
-            Quero conversar sobre meu negócio
-          </a>
-
-          <p class="next-note">
-            Uma orientação inicial. A definição de um projeto
-            exige conhecer a realidade da empresa.
-          </p>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- Rodapé -->
-  <footer class="wrap footer">
-    <div class="footer-top">
-      <a
-        class="brand"
-        href="#inicio"
-        aria-label="Grupo França — voltar ao início"
-      >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          viewBox="250 265 1275 360"
-          aria-hidden="true"
-        >
-          <image width="1774" height="887" href="logo.png" />
-        </svg>
-      </a>
-
-      <p>
-        Estratégia, marketing e execução comercial.<br>
-        Conectados por uma mesma direção.
-      </p>
-
-      <div class="footer-contact">
-        <span class="footer-contact-label">
-          Fale conosco
-        </span>
-
-        <a
-          href="https://wa.me/5581992781701"
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="WhatsApp do Grupo França: 81 99278-1701, abre em nova aba"
-        >
-          <svg class="contact-icon" aria-hidden="true">
-            <use href="#icon-whatsapp"></use>
-          </svg>
-
-          (81) 99278-1701
-        </a>
+      <article class="page">
+        <h3 class="display">Consultoria</h3>
+        <p class="lead">Clareza antes de acelerar. Entendemos o cenário, achamos os gargalos e definimos o que vem primeiro.</p>
+        <ul><li>Diagnóstico do negócio</li><li>Posicionamento</li><li>Plano de ação</li></ul>
+      </article>
+      <article class="page">
+        <h3 class="display">Marketing</h3>
+        <p class="lead">Atração com intenção. A marca chega ao público certo, com campanhas no ritmo que o seu atendimento consegue acompanhar.</p>
+        <ul><li>Comunicação de marca</li><li>Campanhas</li><li>Geração de oportunidades</li></ul>
+      </article>
+      <article class="page">
+        <h3 class="display">Comercial</h3>
+        <p class="lead">Oportunidade em movimento. A rotina que faz a venda acontecer: prospectar, qualificar, acompanhar e organizar o funil.</p>
+        <ul><li>Processos de vendas</li><li>CRM e acompanhamento</li><li>Rotina comercial</li></ul>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="metodo" class="method" data-scene="metodo">
+  <div class="pin">
+    <div class="layer method-grid">
+      <h2 class="head" data-split>Do cenário atual<br>ao próximo passo.</h2>
+      <ol class="steps">
+        <li class="on"><button type="button">Entender</button><p>Primeiro, as perguntas certas. Olhamos a oferta, o público, os canais e a rotina comercial: o que já funciona e o que limita o avanço.</p></li>
+        <li><button type="button">Estruturar</button><p>As prioridades viram um plano, com ações, responsáveis, canais e indicadores de acordo com a realidade do negócio.</p></li>
+        <li><button type="button">Executar</button><p>O plano ganha rotina. Marketing e comercial andam conectados, com acompanhamento próximo e responsabilidades claras.</p></li>
+        <li><button type="button">Evoluir</button><p>Medir, aprender e ajustar. O que a operação ensina orienta o próximo ciclo de decisões.</p></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="who light" data-scene="quem">
+  <div class="layer who-grid">
+    <h2 class="display" data-split>O próximo passo.<br>Mas por onde?</h2>
+    <ul class="rows">
+      <li><h3>Atrair oportunidades mais alinhadas</h3><p>Quando é preciso comunicar melhor o valor da empresa e chegar a quem faz sentido para o negócio.</p></li>
+      <li><h3>Dar estrutura às vendas</h3><p>Quando os contatos chegam, mas falta uma rotina de qualificação, acompanhamento e negociação.</p></li>
+      <li><h3>Conectar o que está disperso</h3><p>Quando marketing e comercial precisam trabalhar com prioridades e objetivos compartilhados.</p></li>
+      <li><h3>Crescer com mais clareza</h3><p>Quando a empresa precisa entender seus gargalos antes de decidir onde investir energia.</p></li>
+    </ul>
+  </div>
+</section>
+
+<section id="sobre" class="chapter about" data-scene="sobre">
+  <div class="layer chapter-grid stack">
+    <h2 class="display" data-split>Uma empresa,<br>visão completa.</h2>
+    <p class="statement">O Grupo França nasce da ideia de unir consultoria, marketing e execução comercial em uma única operação, com o planejamento perto do que acontece no dia a dia das empresas. Estamos construindo uma atuação baseada em clareza, responsabilidade e trabalho conjunto.</p>
+  </div>
+</section>
+
+<section id="duvidas" class="faq light" data-scene="duvidas">
+  <div class="layer faq-grid">
+    <h2 class="display" data-split>Clareza desde<br>o começo.</h2>
+    <div class="qs">
+      <details><summary>O Grupo França é uma agência de marketing?</summary><p>A proposta é mais ampla: reunir consultoria estratégica, marketing e execução comercial. O marketing é uma das frentes de uma operação pensada para conectar atração, vendas e processos.</p></details>
+      <details><summary>Preciso contratar as três frentes?</summary><p>A proposta de trabalho parte da necessidade do negócio. As frentes são integradas, mas o escopo é definido depois de entender o cenário, as prioridades e a estrutura da empresa.</p></details>
+      <details><summary>Vocês substituem o time da minha empresa?</summary><p>A atuação é definida conforme o escopo de cada projeto e pode complementar a estrutura existente. A divisão de responsabilidades é alinhada antes do início de qualquer trabalho.</p></details>
+      <details><summary>O Grupo França já está atendendo?</summary><p>Estamos na fase de estruturação. Para conhecer a proposta e conversar sobre o seu negócio, fale com a gente pelo WhatsApp: <a href="https://wa.me/5581992781701" target="_blank" rel="noopener">(81) 99278-1701</a>.</p></details>
+    </div>
+  </div>
+</section>
+
+<section id="contato" class="contact" data-scene="contato">
+  <div class="layer contact-copy">
+    <h2 class="display" data-split>O próximo passo é<br>uma conversa.</h2>
+    <div class="need" role="group" aria-labelledby="need">
+      <p id="need">Hoje, eu preciso de mais</p>
+      <div class="need-btns">
+        <button class="cut-btn" type="button" aria-pressed="true" data-need="0">Direção</button>
+        <button class="cut-btn" type="button" aria-pressed="false" data-need="1">Oportunidades</button>
+        <button class="cut-btn" type="button" aria-pressed="false" data-need="2">Organização</button>
       </div>
     </div>
+    <p class="answer lead" aria-live="polite">Comece pelo diagnóstico: oferta, público, processos e prioridades. A consultoria ajuda a organizar esse olhar.</p>
+    <a class="cut-btn go" href="https://wa.me/5581992781701" target="_blank" rel="noopener">Conversar no WhatsApp</a>
+  </div>
+</section>
 
-    <div class="footer-contact-navigation">
-      <div class="footer-links">
-        <a href="#solucoes">Soluções</a>
-        <a href="#metodo">Método</a>
-        <a href="#sobre">Sobre</a>
-        <a href="#proximo-passo">Contato</a>
-      </div>
-    </div>
+</main>
 
-    <div class="footer-bottom">
-      <span>
-        © <span id="year">2026</span>
-        Grupo França · Em estruturação.
-      </span>
+<footer class="foot" data-scene="fim">
+  <div class="slot"><img src="assets/logo-franca.png" alt="Grupo França" width="974" height="274"></div>
+  <div class="layer foot-last">
+    <p>© 2026 Grupo França, em estruturação</p>
+    <a href="https://wa.me/5581992781701" target="_blank" rel="noopener">WhatsApp (81) 99278-1701</a>
+    <a href="#topo">Voltar ao topo</a>
+  </div>
+</footer>
 
-      <a class="back-top" href="#inicio">
-        Voltar ao topo
-        <span aria-hidden="true">↑</span>
-      </a>
-    </div>
-  </footer>
-
-  <!-- WhatsApp flutuante -->
-  <a
-    class="whatsapp-float"
-    href="https://wa.me/5581992781701"
-    target="_blank"
-    rel="noopener noreferrer"
-    aria-label="Conversar com o Grupo França no WhatsApp, abre em nova aba"
-  >
-    <span class="whatsapp-tooltip" aria-hidden="true">
-      Fale com o Grupo França
-    </span>
-
-    <svg aria-hidden="true">
-      <use href="#icon-whatsapp"></use>
-    </svg>
-  </a>
+<!-- if the 3D cannot load, the text entrances must not leave the page blank -->
+<script type="module" src="main.js?v=6" onerror="document.documentElement.classList.remove('js')"></script>
 </body>
 </html>
