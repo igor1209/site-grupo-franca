@@ -206,12 +206,25 @@ ul { padding: 0; list-style: none; }
 .answer { max-width: 34ch; min-height: 5.2em; transition: opacity .2s linear; }
 .answer.swap { opacity: 0; }
 
-/* footer: the plant comes to rest above the logo */
+/* ink: the lines the pen draws, under the 3D and under the text */
+.ink { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; fill: none; stroke: currentColor; stroke-width: max(3px, .42svh); stroke-linecap: round; stroke-linejoin: round; }
+.ink.on-shape { stroke: var(--ink); mix-blend-mode: difference; transition: opacity .25s linear; } /* white on the ground, black on the white shape */
+.hero.gone .ink { opacity: 0; }
+.chapter > * { grid-area: 1 / 1; }
+.ink.screen { position: sticky; top: 0; height: 100svh; }
+.ink.over { z-index: 3; }
+.ink.below { inset: auto; left: 0; bottom: 0; height: 32svh; }
+.need-btns, .rows li { position: relative; }
+.ink.sign mask path { stroke: #fff; stroke-width: 58; }
+.hero h1 { margin-bottom: 3svh; }
+.faq .display { padding-bottom: 36svh; }
+
+/* footer: the pen signs the logo */
 .foot { min-height: 100svh; display: grid; grid-template-rows: 1fr auto; padding: calc(var(--bar) + 4svh) var(--m) min(1.5rem, 2.5svh); position: relative; }
-/* the logo stands low: the plant stands above it */
+/* the logo stands low: the pen needs room above it */
 .slot { align-self: end; margin-bottom: 5svh; justify-self: center; width: min(100%, 34svh * 1275 / 360); aspect-ratio: 1275 / 360; position: relative; }
 .slot img { display: block; width: 100%; height: auto; }
-.gl .slot img { opacity: calc(.12 + .88 * var(--p, 0)); }
+.gl .slot img { opacity: .1; }
 .foot-last { display: flex; justify-content: space-between; align-items: center; gap: 1rem; font-size: .9375rem; color: var(--muted); }
 .foot-last a { color: var(--ink); text-decoration: none; }
 .foot-last a:hover { text-decoration: underline; text-underline-offset: 4px; }
@@ -261,7 +274,8 @@ ul { padding: 0; list-style: none; }
   .rows li { min-height: 44svh; padding: 0 26vw 0 0; }
   .rows h3 { font-size: min(8.4vw, 6svh); }
   .faq { min-height: 100svh; }
-  .faq .display { position: static; padding-top: 14svh; }
+  .faq .display { position: relative; top: 0; padding: 14svh 0 0; }
+  .ink.below { height: 11svh; }
   .qs { padding: 5svh 0 14svh; }
   .qs summary { padding: 1.25rem; }
   .qs p { padding: 0 1.25rem 1.25rem; }

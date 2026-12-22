@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import Lenis from 'lenis';
-import { build, S, rest, FACE, END } from './peca.js?v=5';
+import { build, S, rest, FACE, END } from './peca.js?v=6';
 
 const TAU = Math.PI * 2, PI = Math.PI;
 const { clamp, lerp } = THREE.MathUtils;
@@ -128,7 +128,7 @@ addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
 
 /* ---------- method: a verb takes the page to its step ---------- */
 const steps = $$('.steps li'), pages = $$('.page'), rows = $$('.rows li'), asks = $$('.qs details');
-const STEP_AT = [.18, .48, .74, .97];
+const STEP_AT = [.2, .5, .78, .98];
 steps.forEach((li, i) => $('button', li).addEventListener('click', () => lenis.scrollTo(tops.metodo.top + tops.metodo.run * STEP_AT[i])));
 
 /* ---------- contact: the need chosen brings its part forward and writes the message ---------- */
