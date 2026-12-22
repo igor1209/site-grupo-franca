@@ -1,12 +1,11 @@
 import * as THREE from 'three';
 import Lenis from 'lenis';
-import { buildPiece } from './peca.js?v=7';
+import { buildMug } from './caneca.js?v=2';
 
 const TAU = Math.PI * 2, PI = Math.PI;
 const { clamp, lerp } = THREE.MathUtils;
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const smooth = t => t * t * (3 - 2 * t), ramp = (v, a, b) => smooth(clamp((v - a) / (b - a), 0, 1));
-const near = a => ((a + PI) % TAU + TAU) % TAU - PI; // the short way round
 // stacked composition: phones and tall narrow windows. The same query switches the layout in style.css
 const stacked = matchMedia('(max-width: 1000px) and (max-aspect-ratio: 1/1)'), phone = () => stacked.matches;
 
@@ -18,6 +17,7 @@ document.documentElement.classList.add('gl');
 let ratio = Math.min(devicePixelRatio, 2), slow = 0;
 renderer.setPixelRatio(ratio);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.localClippingEnabled = true; // the section cut of the mug
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -45,86 +45,111 @@ const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 120);
 camera.position.set(0, 0, 12);
 const viewH = 2 * 12 * Math.tan(THREE.MathUtils.degToRad(15));
 
-const piece = buildPiece(renderer), compass = piece.compass.group;
-scene.environment = piece.env;
-scene.add(compass);
+const mug = buildMug('nova', renderer), body = mug.group;
+scene.environment = mug.env; scene.add(body);
+mug.pose(0, 1, 0, 0, 0);
+// the second mug of the conversation: own materials, so the cut in the first never slices it
+const guest = body.clone(); guest.visible = false; scene.add(guest);
+guest.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.clippingPlanes = null; } });
 
 const key = new THREE.DirectionalLight(0xfff1e0, 2.4);
 key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 5; key.shadow.normalBias = .03; key.shadow.bias = -.0006;
 const rim = new THREE.DirectionalLight(0xffffff, 1.4);
 scene.add(key, key.target, rim);
 
-// on light grounds the page itself is the wall: the compass has a blurred shadow lying on it
+// on light grounds the page itself is the wall: the mug has a blurred shadow lying on it
 const wallZ = -1.5;
 const stain = document.createElement('canvas'); stain.width = stain.height = 256;
-{ const g = stain.getContext('2d'); g.filter = 'blur(11px)'; g.translate(128, 128); g.beginPath(); g.arc(0, 0, 78, 0, TAU); g.fill(); g.lineWidth = 5; g.beginPath(); g.arc(0, -98, 12, 0, TAU); g.stroke(); }
+{ const g = stain.getContext('2d'); g.filter = 'blur(13px)'; g.beginPath(); g.roundRect(80, 68, 96, 120, 18); g.fill(); }
 const disc = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(stain), transparent: true, depthWrite: false, toneMapped: false });
 const shadow = new THREE.Mesh(new THREE.PlaneGeometry(256 / 52, 256 / 52), disc); shadow.renderOrder = -1; scene.add(shadow);
 
+/* steam: noise that climbs from the coffee, sways and thins out; grey, so it also reads on the white shape */
+const steam = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 3.4), new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, depthTest: false, // seen from above, the mug's wall would slice it
+  uniforms: { t: { value: 0 }, o: { value: 0 }, lean: { value: 0 } },
+  vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+  fragmentShader: `varying vec2 v; uniform float t, o, lean;
+    float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
+      return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
+    float fbm(vec2 p){ return n(p)*.55 + n(p*2.1+7.)*.28 + n(p*4.3+3.)*.17; }
+    void main(){
+      float y = v.y, x = v.x - .5 + lean * y * y, T = mod(t, 600.);
+      x += (fbm(vec2(3., y*2.4 - T*.62)) - .5) * .62 * y + sin(y*5. - T*1.5) * .03 * y;
+      float w = mix(.17, .34, y);
+      float curl = fbm(vec2(x*4. + 5., y*2.6 - T*.8));
+      float a = smoothstep(w, 0., abs(x)) * smoothstep(.34, .74, fbm(vec2(x*5.5 + curl*1.3, y*3. - T*.95)));
+      a *= smoothstep(0., .1, y) * smoothstep(1., .3, y);
+      gl_FragColor = vec4(vec3(.74), a * o);
+    }` }));
+steam.renderOrder = 3; scene.add(steam);
+
 /* ---------- scroll choreography ---------- */
-// x,y: position in viewport fractions; s: scale; rx,ry,rz: tilt, turn and roll of the compass; nd: where the needle rests
-// e: gap between the parts; f0..f2: part lifted out; aim: how much the needle obeys the pointer or the line being read; lost: needle still searching, compass unsteady
-// wall: shadow on the page; la: key light
-const rest = { x: .5, y: .5, s: 1, rx: 0, ry: 0, rz: 0, nd: 0, e: 0, f0: 0, f1: 0, f2: 0, aim: 0, lost: 0, wall: 0, la: 0 };
+// x,y: position in viewport fractions; s: scale; rx,ry,rz: tilt, turn and roll
+// k: open wedge 0..1; c: coffee 0..1; e: gap between ceramic and cork; st: steam; lost: unsteady; aim: how much it turns to the line being read
+// duo: the second mug; wall: shadow on the page; la: key light
+const rest = { x: .5, y: .5, s: 1, rx: .2, ry: 0, rz: 0, k: 0, c: 1, e: 0, st: 0, lost: 0, aim: 0, duo: 0, wall: 0, la: 0 };
 const S = {
-  hero: { m: { x: .54, y: .755, s: .72 }, a: [
-    [0, { x: .74, y: .57, s: 1.22, rx: -.52, ry: -.32, rz: -.3, nd: -.5, aim: 1 }],
-    [1, { x: .73, y: .54, s: .95, rx: -.3, ry: 0, rz: .9, aim: 0, lost: 1 }]] },
-  atencao: { m: { x: .5, y: .485, s: .56 }, a: [
-    [0, { x: .74, y: .54, s: 1.05, rx: -.2, ry: .06, rz: 1.5, lost: 1, wall: 1 }],
+  hero: { m: { x: .54, y: .765, s: .78 }, a: [
+    [0, { x: .74, y: .56, s: 1.28, rx: .5, ry: -.25, rz: -.12, st: .8 }],
+    [1, { x: .74, y: .5, s: .95, rx: .3, ry: .5, rz: .1, st: 0, lost: .6 }]] },
+  // two ends apart, ceramic and cork, until the text joins them
+  atencao: { m: { x: .5, y: .465, s: .58 }, a: [
+    [0, { x: .74, y: .46, s: 1.05, rx: .1, ry: .15, rz: .16, e: 1.0, lost: 1, wall: 1 }],
     [.2, {}],
-    [.75, { rz: 0, lost: 0, rx: -.08, s: 1.22 }], // the case turns under the needle until both agree on north
+    [.75, { y: .54, e: 0, lost: 0, rz: 0, ry: -.3, rx: .28, s: 1.25 }],
     [1, {}]] },
-  frentes: { m: { x: .5, y: .45, s: .5 }, a: [
-    [0, { x: .73, y: .54, s: 1.1, rx: -.25, ry: .35, rz: -.12, nd: -.3, wall: 1 }],
-    [.12, { ry: .5 }],
-    [.23, { ry: .92, rx: .2, rz: 0, e: 1.05, f0: 1, s: .88, y: .57 }],
-    [.40, { ry: 1.02 }],
-    [.50, { ry: .62, f0: 0, f1: 1, wall: 0 }],
-    [.65, { ry: .5 }],
-    [.74, { ry: 2.25, f1: 0, f2: 1 }],
-    [.88, { ry: 2.4 }],
-    [.97, { ry: TAU - .5, f2: 0, e: 0, y: .52, s: 1 }],
+  frentes: { m: { x: .5, y: .45, s: .62 }, a: [
+    [0, { x: .74, y: .54, s: 1.2, rx: .3, ry: -.4, wall: 1 }],
+    [.12, {}],
+    [.23, { ry: -.05, rx: .12, y: .47, e: .75, s: 1.1 }],
+    [.40, { ry: -.25 }],
+    [.50, { e: 0, rx: 1.0, ry: -.5, y: .54, s: 1.3, st: .8, wall: 0 }],
+    [.65, { ry: -.75 }],
+    [.74, { rx: -.7, ry: -.35, y: .46, e: .9, st: 0, s: 1.1 }],
+    [.88, { ry: -.1 }],
+    [.97, { rx: .3, e: 0, y: .54, s: 1.2 }],
     [1, {}]] },
-  // each step turns the case to a new bearing, a quarter at a time, while the needle holds on the step being read; it rises from the table as it goes
-  metodo: { m: { x: .5, y: .375, s: .45 }, a: [
-    [0, { x: .72, y: .54, s: 1.12, rx: -1.02, ry: TAU, nd: PI / 2, lost: 1, la: .3 }],
+  // it opens to be understood, fills with the plan and the work, and closes full and hot
+  metodo: { m: { x: .5, y: .375, s: .6 }, a: [
+    [0, { x: .73, y: .54, s: 1.3, rx: .36, ry: -1.25, k: 1, c: 0, la: -.2 }],
     [.2, {}],
-    [.32, { rz: -PI / 2, rx: -.78, lost: 0, aim: 1 }],
+    [.36, { c: .34 }],
     [.5, {}],
-    [.6, { rz: -PI, rx: -.5 }],
+    [.64, { c: .7, ry: -1.1 }],
     [.77, {}],
-    [.88, { rz: -PI * 1.5, rx: -.18, s: 1.26 }],
+    [.9, { c: 1, k: 0, ry: -.25, rx: .46, st: 1 }],
     [1, {}]] },
-  quem: { m: { x: .86, y: .6, s: .32 }, a: [
-    [0, { x: .25, y: .65, s: .84, rx: -.12, ry: TAU + .08, rz: -TAU, nd: PI / 2, aim: 1, wall: 1 }],
+  quem: { m: { x: .87, y: .62, s: .33 }, a: [
+    [0, { x: .25, y: .67, s: .95, rx: .28, ry: -.2, st: .7, aim: 1, wall: 1 }],
     [1, {}]] },
-  sobre: { m: { x: .62, y: .46, s: .72 }, a: [
-    [0, { x: .93, y: .66, s: 2.35, rx: -.72, ry: TAU - .3, rz: .5 - TAU, nd: .2, wall: 0, la: .5 }],
-    [1, { x: .88, y: .6, rx: -.5, ry: TAU - .12, rz: -.25 - TAU, nd: -.5, la: -.2 }]] },
-  duvidas: { m: { x: .84, y: .17, s: .24 }, a: [
-    [0, { x: .18, y: .75, s: .6, rx: -.12, ry: 2 * TAU + .08, rz: -TAU, nd: -PI / 2, aim: 1, wall: 1 }],
+  sobre: { m: { x: .62, y: .46, s: .85 }, a: [
+    [0, { x: .8, y: .5, s: 2.0, rx: .12, ry: .1, rz: -.14, la: .6 }],
+    [1, { rx: .3, ry: -.45, la: -.2 }]] },
+  duvidas: { m: { x: .85, y: .165, s: .27 }, a: [
+    [0, { x: .18, y: .74, s: .74, rx: .28, ry: TAU - .2, st: .7, aim: 1, wall: 1 }],
     [1, {}]] },
-  contato: { m: { x: .5, y: .44, s: .34 }, a: [
-    [0, { x: .74, y: .55, s: .92, rx: .2, ry: 2 * TAU + .85, rz: -TAU, e: 1, wall: 0 }],
-    [1, { ry: 2 * TAU + .95 }]] },
-  fim: { m: {}, a: [[0, { x: .5, y: .3, s: .5, rx: -.3, ry: 2 * TAU, rz: -TAU, e: 0, aim: 1, la: .3 }]] },
+  contato: { m: { x: .68, y: .44, s: .36 }, a: [
+    [0, { x: .84, y: .55, s: .9, rx: .32, ry: TAU - .2, duo: 1 }],
+    [1, {}]] },
+  fim: { m: {}, a: [[0, { x: .5, y: .3, s: .5, rx: .3, ry: TAU * 2 - .15, st: 1, la: .3 }]] },
 };
 let anchors = [], tops = {}, fit = 1;
 function measure() {
   const vh = innerHeight; anchors = []; tops = {};
   fit = phone() ? 1 : clamp(innerWidth / vh / 1.6, .5, 1);
   const max = document.documentElement.scrollHeight - vh;
-  // the room the logo leaves above it, for the compass, when the page can scroll no further
+  // the room the logo leaves above it, for the mug, when the page can scroll no further
   const px = viewH / vh, bar = $('.bar').offsetHeight, room = $('.slot').getBoundingClientRect().top + scrollY - max - bar;
-  const end = { y: (bar + room * .56) / vh, s: clamp(Math.min(room / 4.1, innerWidth * .8 / 3.1) * px, .16, 1.1) };
+  const end = { y: (bar + room * .57) / vh, s: clamp(Math.min(room / 3.5, innerWidth * .8 / 2.9) * px, .16, 1.2) };
   $$('[data-scene]').forEach(el => {
     const id = el.dataset.scene, d = S[id], top = el.offsetTop, run = Math.max(el.offsetHeight - vh, 0);
     tops[id] = { top, run };
     let p = { ...rest };
     d.a.forEach(([t, st]) => {
       p = { ...p, ...st };
-      const at = { ...p, ...(phone() ? d.m : 0) }; at.s *= fit;
+      const at = { ...p, ...(phone() ? d.m : 0) }; at.s *= id === 'contato' ? fit * fit : fit; // two mugs need more room beside the buttons
       if ((id === 'contato' || id === 'duvidas') && t && phone()) at.y -= run / vh; // it scrolls away with the text above and below it
       if (id === 'fim') anchors.push({ y: max, st: { ...at, ...end } });
       else anchors.push({ y: Math.min(top + run * t, max - 1), st: at });
@@ -158,12 +183,12 @@ addEventListener('resize', measure); addEventListener('load', measure); document
 $$('details').forEach(d => d.addEventListener('toggle', measure)); // an open answer makes the page longer
 measure();
 
-/* ---------- hand: the needle follows the pointer, and the piece can be grabbed and rolled ---------- */
+/* ---------- hand: the mug leans to the pointer, and can be grabbed and turned ---------- */
 const ptr = { x: 0, y: 0, tx: 0, ty: 0, seen: false }, spin = { off: 0, v: 0, on: false, px: 0 };
 const at = new THREE.Vector3();
 const overPiece = e => {
-  at.copy(compass.position).project(camera);
-  const r = compass.scale.x * 1.5 / viewH * innerHeight;
+  at.copy(body.position).project(camera);
+  const r = body.scale.x * 1.3 / viewH * innerHeight;
   return Math.hypot(e.clientX - (at.x + 1) / 2 * innerWidth, e.clientY - (1 - at.y) / 2 * innerHeight) < r && !e.target.closest('a, button, summary, .bar');
 };
 addEventListener('pointermove', e => {
@@ -183,14 +208,15 @@ const steps = $$('.steps li'), pages = $$('.page'), rows = $$('.rows li'), asks 
 const STEP_AT = [.1, .42, .68, .95];
 steps.forEach((li, i) => $('button', li).addEventListener('click', () => lenis.scrollTo(tops.metodo.top + tops.metodo.run * STEP_AT[i])));
 
-/* ---------- contact: the need chosen lifts its layer and writes the message ---------- */
+/* ---------- contact: the need chosen brings its part forward and writes the message ---------- */
 const NEEDS = [
   ['Comece pelo diagnóstico: oferta, público, processos e prioridades. A consultoria ajuda a organizar esse olhar.', 'Olá! Hoje minha empresa precisa de mais direção estratégica. Quero conversar com o Grupo França.'],
   ['Revise o posicionamento, a mensagem e os canais. Marketing e comercial precisam concordar sobre quais oportunidades fazem sentido.', 'Olá! Hoje minha empresa precisa de mais oportunidades. Quero conversar com o Grupo França.'],
   ['Olhe para as etapas do funil, o uso do CRM e a rotina de acompanhamento. É isso que leva cada contato ao próximo passo da venda.', 'Olá! Hoje minha empresa precisa de mais organização comercial. Quero conversar com o Grupo França.'],
 ];
-const FACE = [0, -.42, 1.4]; // turn that brings each part to the reader
-let need = 0, face = FACE[0]; const lift = [0, 0, 0], answer = $('.answer'), go = $('.go');
+// the part each need brings forward: ceramic, coffee, cork
+const FACE = [{ rx: 0, ry: 0, e: 0, st: .5 }, { rx: .62, ry: -.3, e: 0, st: 1 }, { rx: -.95, ry: .15, e: .6, st: 0 }];
+let need = 0; const face = { ...FACE[0] }, answer = $('.answer'), go = $('.go');
 const message = () => { go.href = `https://wa.me/5581992781701?text=${encodeURIComponent(NEEDS[need][1])}`; };
 message();
 $$('[data-need]').forEach(b => b.addEventListener('click', () => {
@@ -202,9 +228,9 @@ $$('[data-need]').forEach(b => b.addEventListener('click', () => {
 
 /* ---------- frame ---------- */
 const hero = $('.hero'), wipe = $('.wipe'), slotImg = $('.slot img');
-const start = target(scrollY), cur = { ...start, s: start.s * .6 };
-const needle = { a: start.nd - 7, v: 9 }; // it arrives spinning and settles like a compass
-let last = performance.now(), prevY = scrollY, vel = 0, boot = 0, kick = 0, kickV = 0, wasGap = 0, read = null;
+const start = target(scrollY), cur = { ...start, s: start.s * .55, ry: start.ry + 2.6 }, look = { x: 0, y: 0 };
+const slosh = { x: 0, z: 0, vx: 0, vz: 0 };
+let last = performance.now(), prevY = scrollY, vel = 0, boot = 0, kick = 0, kickV = 0, wasGap = 0, prevRy = cur.ry, read = null;
 
 function page(y, vh) {
   const h = clamp((y - tops.hero.top) / (tops.hero.run || 1), 0, 1);
@@ -251,38 +277,54 @@ function frame(now) {
 
   const viewW = viewH * camera.aspect;
   const w = ramp(y, tops.max - vh * .8, tops.max - vh * .02); // 0..1: the page reaches the logo
+  const calm = 1 - w * .4, inContact = ramp(y, tops.contato.top - vh * .5, tops.contato.top) * (1 - w);
+  for (const k in face) face[k] += (FACE[need][k] - face[k]) * (1 - Math.exp(-dt * 4));
   const px = (cur.x - .5) * viewW, py = (.5 - cur.y) * viewH + Math.sin(time * 1.1) * .04 + kick * .4;
-  compass.position.set(px, py, 0); compass.scale.setScalar(Math.max(cur.s, .01));
 
-  /* where to point */
-  let goal = cur.nd + Math.sin(time * .9) * 1.15 * cur.lost + Math.sin(time * .37) * .7 * cur.lost;
-  if (cur.aim > .01) {
-    let tx, ty;
-    if (read) { const b = read.getBoundingClientRect(); tx = (b.left / innerWidth - .5) * viewW + (phone() ? 0 : .4); ty = (.5 - (b.top + Math.min(b.height, vh * .5) / 2) / vh) * viewH; }
-    else if (ptr.seen) { tx = ptr.x * viewW; ty = -ptr.y * viewH; }
-    if (tx !== undefined && Math.hypot(tx - px, ty - py) > .35) goal += near(Math.atan2(ty - py, tx - px) - PI / 2 - goal) * clamp(cur.aim, 0, 1);
-    else if (!read) goal += Math.sin(time * .7) * .28 * cur.aim;
+  /* turn to the line being read */
+  let lx = 0, ly = 0;
+  if (read && cur.aim > .01) {
+    const b = read.getBoundingClientRect(), side = b.left > cur.x * innerWidth ? 1 : -1;
+    lx = side * .28; ly = clamp(((b.top + Math.min(b.height, vh * .5) / 2) / vh - cur.y) * .9, -.32, .3);
   }
-  needle.v += (near(goal - needle.a) * 38 - needle.v * 5.4) * dt; needle.a += needle.v * dt;
-  piece.compass.needle.rotation.z = needle.a - cur.rz;
+  look.x += (lx * cur.aim - look.x) * ease; look.y += (ly * cur.aim - look.y) * ease;
 
-  const calm = 1 - w * .55;
-  const inContact = ramp(y, tops.contato.top - vh * .5, tops.contato.top) * (1 - w);
-  face += (FACE[need] - face) * (1 - Math.exp(-dt * 4));
-  compass.rotation.set(cur.rx + ptr.y * .2 * calm + vel * .03 + Math.sin(time * 1.3) * .2 * cur.lost, cur.ry + face * inContact + spin.off + ptr.x * .35 * calm + Math.cos(time * 1.05) * .24 * cur.lost, cur.rz);
-  for (let i = 0; i < 3; i++) lift[i] += ((i === need) * inContact - lift[i]) * ease;
-  piece.compass.pose(Math.max(cur.e, 0) + Math.max(-kick, 0) * .1, [cur.f0 + lift[0], cur.f1 + lift[1], cur.f2 + lift[2]]);
+  body.position.set(px, py, 0); body.scale.setScalar(Math.max(cur.s, .01));
+  body.rotation.set(
+    cur.rx + face.rx * inContact + look.y + ptr.y * .2 * calm + vel * .03 + Math.sin(time * 1.3) * .13 * cur.lost,
+    cur.ry + face.ry * inContact + look.x + spin.off + ptr.x * .4 * calm,
+    cur.rz + Math.cos(time * 1.05) * .13 * cur.lost + vel * .02);
+
+  // coffee answers the mug's own movement
+  const turn = clamp((body.rotation.y - prevRy) / Math.max(dt, .008), -9, 9); prevRy = body.rotation.y;
+  slosh.vx += (-slosh.x * 90 - slosh.vx * 3.4 + vel * 2.4) * dt; slosh.vz += (-slosh.z * 90 - slosh.vz * 3.4 + turn * 1.3) * dt;
+  slosh.x = clamp(slosh.x + slosh.vx * dt, -.09, .09); slosh.z = clamp(slosh.z + slosh.vz * dt, -.09, .09);
+  mug.pose(clamp(cur.k, 0, 1), clamp(cur.c, 0, 1), Math.max(cur.e, 0) + face.e * inContact + Math.max(-kick, 0) * .25, slosh.x, slosh.z);
+
+  /* a conversation takes two */
+  const duo = smooth(clamp(cur.duo, 0, 1)); guest.visible = duo > .02;
+  if (guest.visible) {
+    guest.position.set(px - 2.45 * cur.s, py + .12 * cur.s - (1 - duo) * 2.5, -1.2); guest.scale.setScalar(cur.s * .98);
+    guest.rotation.set(.3 + ptr.y * .2, .25 + (1 - duo) * 2 + ptr.x * .4, .04);
+  }
+
+  const hot = clamp(cur.st + face.st * inContact, 0, 1); steam.visible = hot > .02;
+  if (steam.visible) {
+    const u = steam.material.uniforms; u.t.value = time; u.o.value = hot * lit * .75; u.lean.value = clamp(ptr.x * .3 - vel * .05, -.3, .3);
+    steam.position.set(0, mug.height * .36, 0).applyEuler(body.rotation).multiplyScalar(cur.s).add(body.position);
+    steam.position.y += 1.5 * cur.s; steam.scale.setScalar(cur.s);
+  }
 
   /* light */
   const la = cur.la + ptr.x * .8;
   key.position.set(px - 4 * Math.cos(la) + 6 * Math.sin(la), py + 6 - ptr.y * 3, 6 * Math.cos(la) + 4 * Math.sin(la));
   key.target.position.set(px, py, 0); rim.position.set(5, 1, -4);
-  const sc = key.shadow.camera, half = 2.9 * Math.max(cur.s, .4);
+  const sc = key.shadow.camera, half = 3.2 * Math.max(cur.s, .4);
   if (Math.abs(sc.right - half) > .05) { Object.assign(sc, { left: -half, right: half, top: half, bottom: -half, near: .5, far: 30 }); sc.updateProjectionMatrix(); }
-  key.intensity = 2.4 * lit; rim.intensity = 1.4 * (.35 + .65 * lit); scene.environmentIntensity = piece.envIntensity * (.12 + .88 * lit);
-  disc.opacity = .4 * clamp(cur.wall, 0, 1) * Math.abs(Math.cos(compass.rotation.y)); shadow.visible = cur.wall > .02;
-  const drop = clamp(cur.s * 1.25, .2, 1); // a small object floats closer to the page
-  shadow.position.set(px + (.3 - ptr.x * .5) * drop, py - .55 * drop, wallZ); shadow.rotation.z = cur.rz; shadow.scale.set(cur.s * 1.12 * Math.abs(Math.cos(compass.rotation.y)) + cur.s * .1, cur.s * 1.08, 1);
+  key.intensity = 2.4 * lit; rim.intensity = (2.6 - 1.2 * clamp(cur.wall, 0, 1)) * (.35 + .65 * lit); scene.environmentIntensity = mug.envIntensity * (.12 + .88 * lit);
+  disc.opacity = .42 * clamp(cur.wall, 0, 1); shadow.visible = cur.wall > .02;
+  const drop = clamp(cur.s, .2, 1); // a small object floats closer to the page
+  shadow.position.set(px + (.35 - ptr.x * .5) * drop, py - (.45 + cur.e * .5) * drop, wallZ); shadow.rotation.z = body.rotation.z; shadow.scale.set(cur.s * 1.15, cur.s * (1.12 + cur.e * .3), 1);
 
   // a computer that cannot keep up gets fewer pixels instead of fewer frames
   if (gapMs > 20 && gapMs < 80) slow++; else if (slow) slow--;

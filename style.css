@@ -206,9 +206,9 @@ ul { padding: 0; list-style: none; }
 .answer { max-width: 34ch; min-height: 5.2em; transition: opacity .2s linear; }
 .answer.swap { opacity: 0; }
 
-/* footer: the compass comes to rest above the logo */
+/* footer: the mug comes to rest above the logo */
 .foot { min-height: 100svh; display: grid; grid-template-rows: 1fr auto; padding: calc(var(--bar) + 4svh) var(--m) min(1.5rem, 2.5svh); position: relative; }
-/* the logo stands low: the compass lies above it */
+/* the logo stands low: the mug stands above it */
 .slot { align-self: end; margin-bottom: 5svh; justify-self: center; width: min(100%, 34svh * 1275 / 360); aspect-ratio: 1275 / 360; position: relative; }
 .slot img { display: block; width: 100%; height: auto; }
 .gl .slot img { opacity: calc(.12 + .88 * var(--p, 0)); }
