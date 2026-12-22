@@ -262,7 +262,7 @@ function inks() {
   el('image', { href: 'assets/logo-franca-grande.png?v=2', width: 1275, height: 360, mask: 'url(#mao)' }, sign);
   return {
     hero: new Ink(hero, (w, h, ph) => {
-      if (ph) return [line([[.04 * w, .60 * h], [.2 * w, .585 * h], [.34 * w, .60 * h], [.36 * w, .65 * h], [.2 * w, .69 * h], [.1 * w, .74 * h], [.2 * w, .80 * h], [.36 * w, .84 * h]], 160)];
+      if (ph) return [line([[.04 * w, .90 * h], [.13 * w, .88 * h], [.21 * w, .895 * h], [.18 * w, .925 * h], [.13 * w, .91 * h], [.2 * w, .885 * h], [.36 * w, .90 * h]], 160)]; // low on the page: the pen stands above its tip
       const a = pin.getBoundingClientRect(), t = h1.querySelector('.ln:last-child').getBoundingClientRect(), y = h1.getBoundingClientRect().bottom - a.top + parseFloat(getComputedStyle(h1).fontSize) * .2, x = t.left, X = t.left + h1.querySelector('.ln:last-child > span').getBoundingClientRect().width;
       return [line([[x, y + h * .012], [x + (X - x) * .3, y - h * .004], [x + (X - x) * .62, y + h * .006], [x + (X - x) * .95, y - h * .002], [lerp(X, .6 * w, .5), y + h * .06], [.575 * w, y + h * .17], [.6 * w, y + h * .235]], 160)];
     }, 1.7),
@@ -328,7 +328,7 @@ function build({ renderer, viewH }) {
       const next = id === 'quem' ? I.quem[row] : id === 'contato' ? I.contato[c.need] : I[id] instanceof Ink ? I[id] : null;
       const ask = id === 'duvidas' && !phone && I.duvidas.p >= 1 ? c.asks.find(d => d.matches(':hover, :focus-within')) || c.asks.findLast(d => d.open) : null;
       const place = () => { if (ask) { const b = ask.querySelector('summary').getBoundingClientRect(); now.x = b.left - vh * .012; now.y = b.top + b.height / 2; now.up = .3; } else if (active) { active.tip(now); if (id === 'quem') { now.x += vh * .05 * aside * (phone ? 1 : -1); now.y += vh * .06 * aside; now.up += aside * .4; } } };
-      if (next && next !== active || ask !== spot) { if (next) active = next; spot = ask; place(); off.x = last.x - now.x; off.y = last.y - now.y; }
+      if (next && next !== active || ask !== spot) { const first = phone && !active; if (next) active = next; spot = ask; place(); off.x = first ? 0 : last.x - now.x; off.y = first ? 0 : last.y - now.y; } // phone: no flight in over the words
       aside += ((id === 'quem' && active?.p >= 1 ? 1 : 0) - aside) * (1 - Math.exp(-dt * 6)); // clear of the mark it just made
       const near = Math.hypot(off.x, off.y) < vh * .03 && W > .9;
       for (const i of all) {
@@ -427,6 +427,8 @@ function measure() {
   // the room the logo leaves above it, for the piece, when the page can scroll no further
   const px = viewH / vh, bar = $('.bar').offsetHeight, room = $('.slot').getBoundingClientRect().top + scrollY - max - bar;
   const end = END && { y: (bar + room * .54) / vh, s: clamp(Math.min(room / END.h, innerWidth * .8 / END.w) * px, .16, 1.2) };
+  // phone: the pen writes under the button, no taller (.55 of its scale) than the room between the two
+  const copy = $('.hero-copy'), under = ($('.hero-pin').offsetHeight * .88 - copy.offsetTop - copy.offsetHeight) / vh - .02;
   $$('[data-scene]').forEach(el => {
     const id = el.dataset.scene, d = S[id], top = el.offsetTop, run = Math.max(el.offsetHeight - vh, 0);
     tops[id] = { top, run };
@@ -435,6 +437,7 @@ function measure() {
     d.a.forEach(([t, st, small]) => {
       p = { ...p, ...st };
       const at = phone() ? { ...p, s: p.s * zoom, ...m, ...small } : { ...p }; at.s *= fit;
+      if (id === 'hero' && phone()) at.s = clamp(under / .55, .3, at.s);
       if ((id === 'contato' || id === 'duvidas') && t && phone()) at.y -= run / vh; // it scrolls away with the text above and below it
       if (id === 'fim') anchors.push({ y: max, st: { ...at, ...end } });
       else anchors.push({ y: Math.min(top + run * t, max - 1), st: at });
